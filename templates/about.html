@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}About DiskLab — Product Architecture &amp; Overview{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container page-banner-inner">
+    <div>
+      <h1 class="page-title">About DiskLab</h1>
+      <p class="page-subtitle">
+        Product purpose, simulation engine architecture, movement-counting conventions, and educational design of DiskLab.
+      </p>
+    </div>
+    <a href="{{ url_for('pages.simulator') }}" class="btn btn-primary">Launch Simulator</a>
+  </div>
+</section>
+
+<section class="workspace-section">
+  <div class="container">
+    <div class="about-grid-2" style="margin-bottom: 1.25rem;">
+      <div class="panel-card" style="margin-top: 0;">
+        <div class="panel-header">
+          <h2 class="panel-title">Product Purpose &amp; Educational Value</h2>
+          <span class="badge badge-champagne">Overview</span>
+        </div>
+        <p>
+          <strong>DiskLab</strong> is an interactive Operating Systems visualization platform engineered to make magnetic disk scheduling algorithms transparent, mathematically verifiable, and intuitive to explore.
+        </p>
+        <p>
+          Traditional static diagrams often obscure subtle scheduling rules — such as physical boundary sweeps in SCAN, circular return wraps in C-SCAN, equidistant tie-breaking in SSTF, and duplicate cylinder handling. DiskLab pairs exact Python step computation with interactive SVG telemetry so learners and instructors can inspect every head decision.
+        </p>
+      </div>
+
+      <div class="panel-card" style="margin-top: 0;">
+        <div class="panel-header">
+          <h2 class="panel-title">Simulation Engine Architecture</h2>
+          <span class="badge badge-violet">Python Source of Truth</span>
+        </div>
+        <p>
+          DiskLab maintains a clean boundary between backend computation and frontend presentation: <strong>all scheduling logic runs exclusively in modular Python</strong>.
+        </p>
+        <p>
+          Each request receives a unique arrival index so duplicate cylinder requests are preserved accurately. The <span class="mono">StepRecorder</span> engine logs every physical head segment (<span class="mono">service</span>, <span class="mono">boundary</span>, and <span class="mono">wrap</span>), enforces mathematical invariants, and streams JSON directly to the SVG visualizer, comparative bar chart, and CSV exporter.
+        </p>
+      </div>
+    </div>
+
+    <!-- Supported Algorithms & Conventions -->
+    <div class="panel-card" style="margin-bottom: 1.25rem;">
+      <div class="panel-header">
+        <h2 class="panel-title">Four Supported Algorithms &amp; Movement Conventions</h2>
+      </div>
+      <div class="about-grid-2">
+        <div class="concept-card">
+          <h3>FCFS — First Come, First Served</h3>
+          <p>
+            Services requests strictly in original arrival order without reordering, guaranteeing zero starvation and strict FIFO fairness.
+          </p>
+        </div>
+        <div class="concept-card">
+          <h3>SSTF — Shortest Seek Time First</h3>
+          <p>
+            Selects minimum seek distance <span class="mono">|req &minus; head|</span> at each step, resolving equidistant ties deterministically by lower cylinder number and then original arrival index.
+          </p>
+        </div>
+        <div class="concept-card">
+          <h3>SCAN — Elevator Algorithm</h3>
+          <p>
+            Sweeps in the configured direction servicing encountered requests and records physical travel to disk boundaries (<span class="mono">0</span> or <span class="mono">disk_size &minus; 1</span>) when reversing direction, without miscounting boundary visits as serviced requests.
+          </p>
+        </div>
+        <div class="concept-card">
+          <h3>C-SCAN — Circular SCAN</h3>
+          <p>
+            Sweeps in the configured direction to the physical disk boundary, jumps circularly to the opposite boundary without servicing requests on the return trip, and resumes servicing in the same direction for uniform wait times.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technology Stack & Editable Attribution -->
+    <div class="about-grid-2">
+      <div class="panel-card" style="margin-top: 0;">
+        <div class="panel-header">
+          <h2 class="panel-title">Core Capabilities &amp; Technology Stack</h2>
+        </div>
+        <ul class="notes-list" style="margin-top: 0;">
+          <li><strong>Backend Engine:</strong> Python 3, Flask application factory, modular algorithm engines, JSON REST APIs, and streamed CSV simulation reports.</li>
+          <li><strong>Frontend System:</strong> Semantic HTML5, Jinja2 templates, centralized Obsidian/Violet/Champagne CSS custom properties, and Vanilla ES6+ JavaScript.</li>
+          <li><strong>Data Visualization:</strong> Custom SVG trajectory &amp; actuator carriage renderer with <span class="mono">requestAnimationFrame</span> playback, plus Chart.js with offline SVG fallback.</li>
+          <li><strong>Automated QA:</strong> Automated <span class="mono">pytest</span> unit, API, and DOM-integrity checks verifying mathematical invariants and edge cases.</li>
+        </ul>
+      </div>
+
+      <div class="panel-card" style="margin-top: 0;">
+        <div class="panel-header">
+          <h2 class="panel-title">Academic Project Attribution</h2>
+          <span class="brand-tag">Editable Placeholders</span>
+        </div>
+        <p style="font-size: 0.84rem; margin-bottom: 0.85rem;">
+          Update the fields below in <span class="mono">templates/about.html</span> if customizing for a specific course submission:
+        </p>
+        <div class="table-wrap">
+          <table class="data-table placeholder-table" aria-label="Editable coursework metadata">
+            <tbody>
+              <tr>
+                <td><strong>Application</strong></td>
+                <td>DiskLab — Interactive Disk Scheduling Simulator</td>
+              </tr>
+              <tr>
+                <td><strong>Course / Code</strong></td>
+                <td>[Operating Systems — Course Code]</td>
+              </tr>
+              <tr>
+                <td><strong>Institution</strong></td>
+                <td>[Department / University Name]</td>
+              </tr>
+              <tr>
+                <td><strong>Instructor</strong></td>
+                <td>[Course Instructor Name]</td>
+              </tr>
+              <tr>
+                <td><strong>Submitted By</strong></td>
+                <td>[Student / Team Member Name(s) &amp; ID(s)]</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
