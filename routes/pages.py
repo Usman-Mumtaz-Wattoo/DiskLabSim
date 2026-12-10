@@ -77,9 +77,3 @@ def compare_redirect():
 def learn():
     """Render Learning Center educational view."""
     return render_template("learn.html", **_common_context("learn"))
-
-
-@pages_bp.route("/about")
-def about():
-    """Render About Project view."""
-    return render_template("about.html", **_common_context("about"))

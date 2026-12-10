@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Learning Center — Disk Scheduling &amp; OS Fundamentals | DiskLab{% endblock %}
+{% block title %}Disk Scheduling Learning Center — DiskLab{% endblock %}
 
 {% block content %}
 <section class="page-banner">
@@ -8,381 +8,388 @@
     <div>
       <h1 class="page-title">Disk Scheduling Learning Center</h1>
       <p class="page-subtitle">
-        A structured Operating Systems reference covering magnetic disk geometry, I/O latency components, and the four classic head-scheduling policies.
+        Master magnetic disk geometry, hardware mechanics, I/O latency, and the four classic head-scheduling policies.
       </p>
     </div>
     <a href="{{ url_for('pages.simulator') }}" class="btn btn-primary">
       <svg width="15" height="15" aria-hidden="true"><use href="#icon-play"></use></svg>
-      <span>Practice in Simulator</span>
+      <span>Practice in Simulator &rarr;</span>
     </a>
   </div>
 </section>
 
 <section class="workspace-section">
-  <div class="container learn-layout">
-    <!-- Sticky Table of Contents -->
+  <div class="container learn-3col-layout">
+    <!-- Left Sticky Table of Contents (Reference Image 4) -->
     <aside class="learn-toc" aria-label="Learning Center Contents">
       <div class="toc-heading">Hardware &amp; OS Basics</div>
       <ul class="toc-list">
-        <li><a href="#fundamentals">Core Disk Concepts (A–H)</a></li>
-        <li><a href="#disk-anatomy">Platter &amp; Cylinder Geometry</a></li>
-        <li><a href="#latency-components">Access Latency &amp; Movement (I–L)</a></li>
+        <li><a href="#fundamentals">Foundations of Disk Storage</a></li>
+        <li><a href="#disk-anatomy">Platter, Tracks &amp; Cylinder Anatomy</a></li>
+        <li><a href="#latency-components">Access Latency (Seek, Rotation, Transfer)</a></li>
       </ul>
 
       <div class="toc-heading">Scheduling Policies</div>
       <ul class="toc-list">
-        <li><a href="#algo-fcfs">1. FCFS</a></li>
-        <li><a href="#algo-sstf">2. SSTF</a></li>
-        <li><a href="#algo-scan">3. SCAN (Elevator)</a></li>
-        <li><a href="#algo-c-scan">4. C-SCAN</a></li>
+        <li><a href="#algo-fcfs">1. FCFS (First Come, First Served)</a></li>
+        <li><a href="#algo-sstf">2. SSTF (Shortest Seek Time First)</a></li>
+        <li><a href="#algo-scan">3. SCAN (Elevator Algorithm)</a></li>
+        <li><a href="#algo-c-scan">4. C-SCAN (Circular SCAN)</a></li>
       </ul>
 
-      <div class="toc-heading">Reference</div>
+      <div class="toc-heading">Benchmark &amp; Summary</div>
       <ul class="toc-list">
-        <li><a href="#comparison-summary">Algorithm Summary Matrix</a></li>
+        <li><a href="#comparison-summary">Algorithm Comparison Matrix</a></li>
       </ul>
     </aside>
 
-    <!-- Main Educational Content -->
+    <!-- Main Content Area -->
     <div>
-      <!-- Part 1: Core Concepts A through L -->
-      <section id="fundamentals" class="panel-card" style="scroll-margin-top: 5.5rem;">
+      <!-- Top Split: Anatomy & Physics + Four Classic Algorithms at a Glance (Reference Image 4) -->
+      <div class="learn-top-split">
+        <!-- Center Card: Anatomy & Physics of Disk Storage -->
+        <section id="disk-anatomy" class="panel-card" style="scroll-margin-top: 5.25rem;">
+          <div class="panel-header">
+            <h2 class="panel-title">Anatomy &amp; Physics of Disk Storage</h2>
+          </div>
+
+          <div class="learn-anatomy-stage">
+            <div class="learn-anatomy-title">Disk Drive Architecture &amp; Mechanics</div>
+            <svg viewBox="0 0 430 220" class="preview-svg" role="img" aria-label="Isometric diagram of disk platter stack, spindle, concentric tracks, actuator arm, read/write head, and vertical cylinder">
+              <defs>
+                <linearGradient id="platterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--surface-elevated)"/>
+                  <stop offset="100%" stop-color="var(--bg-secondary)"/>
+                </linearGradient>
+              </defs>
+              <!-- Bottom Platters Stack -->
+              <ellipse cx="220" cy="146" rx="110" ry="40" fill="var(--bg-secondary)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <ellipse cx="220" cy="128" rx="110" ry="40" fill="var(--surface-elevated)" stroke="var(--border-strong)" stroke-width="1.2"/>
+              <ellipse cx="220" cy="110" rx="110" ry="40" fill="url(#platterGrad)" stroke="var(--text-muted)" stroke-width="1.4"/>
+              <!-- Concentric Tracks on Top Platter -->
+              <ellipse cx="220" cy="110" rx="88" ry="31" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>
+              <ellipse cx="220" cy="110" rx="64" ry="22" fill="none" stroke="var(--text-muted)" stroke-width="1"/>
+              <ellipse cx="220" cy="110" rx="40" ry="13.5" fill="none" stroke="var(--text-muted)" stroke-width="1"/>
+              <!-- Vertical Cylinder Highlight -->
+              <rect x="282" y="102" width="12" height="48" rx="2" fill="var(--accent-tint-strong)" stroke="var(--accent)" stroke-width="1.1"/>
+              <!-- Spindle Hub -->
+              <ellipse cx="220" cy="108" rx="16" ry="6.5" fill="var(--border-strong)" stroke="var(--text-secondary)" stroke-width="1.2"/>
+              <rect x="211" y="88" width="18" height="20" fill="var(--bg-secondary)" stroke="var(--text-secondary)" stroke-width="1.2"/>
+              <ellipse cx="220" cy="88" rx="9" ry="3.6" fill="var(--surface)" stroke="var(--text-secondary)" stroke-width="1.2"/>
+              <!-- Actuator Arm & Read/Write Head -->
+              <polygon points="94,162 114,174 196,123 190,117" fill="var(--border-strong)" stroke="var(--text-secondary)" stroke-width="1.2"/>
+              <circle cx="96" cy="166" r="14" fill="var(--surface-elevated)" stroke="var(--text-secondary)" stroke-width="1.4"/>
+              <circle cx="96" cy="166" r="6" fill="var(--text-muted)"/>
+              <rect x="190" y="114" width="11" height="8" rx="2" fill="var(--accent)"/>
+              <!-- Callout Lines & Labels -->
+              <line x1="220" y1="84" x2="255" y2="36" stroke="var(--text-muted)" stroke-width="1"/>
+              <text x="260" y="34" fill="var(--text-primary)" font-size="10.5" font-weight="600">Spindle</text>
+              <text x="260" y="46" fill="var(--text-muted)" font-size="9">(5,400–15,000 RPM)</text>
+
+              <line x1="168" y1="84" x2="118" y2="56" stroke="var(--text-muted)" stroke-width="1"/>
+              <text x="114" y="54" fill="var(--text-primary)" font-size="10.5" font-weight="600" text-anchor="end">Platter Surface</text>
+
+              <line x1="306" y1="100" x2="338" y2="74" stroke="var(--text-muted)" stroke-width="1"/>
+              <text x="342" y="72" fill="var(--text-primary)" font-size="10.5" font-weight="600">Concentric Tracks</text>
+              <text x="342" y="84" fill="var(--text-muted)" font-size="9">&amp; Sectors</text>
+
+              <line x1="201" y1="118" x2="338" y2="118" stroke="var(--accent)" stroke-width="1"/>
+              <text x="342" y="121" fill="var(--accent-soft)" font-size="10.5" font-weight="600">Read/Write Head</text>
+
+              <line x1="294" y1="142" x2="338" y2="164" stroke="var(--accent)" stroke-width="1"/>
+              <text x="342" y="164" fill="var(--text-primary)" font-size="10.5" font-weight="600">Cylinder</text>
+              <text x="342" y="175" fill="var(--text-muted)" font-size="8.8">(vertical track stack)</text>
+
+              <line x1="88" y1="152" x2="54" y2="124" stroke="var(--text-muted)" stroke-width="1"/>
+              <text x="50" y="122" fill="var(--text-primary)" font-size="10.5" font-weight="600" text-anchor="end">Actuator Arm</text>
+            </svg>
+          </div>
+
+          <h3 style="font-size: 0.94rem; color: var(--text-primary); margin-bottom: 0.3rem;">What is Disk Scheduling?</h3>
+          <p style="font-size: 0.84rem; margin-bottom: 0.85rem;">
+            The operating system policy that determines the order in which pending disk I/O requests are serviced. Because physical heads must mechanically traverse spinning platters, scheduling directly governs system throughput and response times.
+          </p>
+
+          <h4 style="font-size: 0.84rem; color: var(--text-primary); margin-bottom: 0.25rem;">Quick Metric Summary</h4>
+          <ul class="quick-metric-list">
+            <li><span class="metric-dot" style="background: var(--accent);"></span><span><strong>Seek Time:</strong> Actuator arm movement across cylinders (dominant factor, 4–15 ms).</span></li>
+            <li><span class="metric-dot" style="background: var(--info);"></span><span><strong>Rotational Latency:</strong> Platter spinning to bring target sector under head (2–6 ms).</span></li>
+            <li><span class="metric-dot" style="background: var(--success);"></span><span><strong>Transfer Time:</strong> Reading or writing magnetic data payload (sub-ms).</span></li>
+          </ul>
+        </section>
+
+        <!-- Right Column: Four Classic Policies at a Glance + Comparison Table -->
+        <div style="display: flex; flex-direction: column; gap: 1.1rem;">
+          <section class="panel-card">
+            <div class="panel-header" style="margin-bottom: 0.8rem;">
+              <h2 class="panel-title">Four Classic Scheduling Algorithms at a Glance</h2>
+            </div>
+
+            <div class="learn-mini-cards-2x2">
+              <a href="#algo-fcfs" class="learn-glance-card">
+                <div class="learn-glance-top">
+                  <span class="learn-glance-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="3 17 8 11 14 14 21 6"/><circle cx="3" cy="17" r="1.5" fill="var(--accent)"/><circle cx="21" cy="6" r="1.5" fill="var(--success)"/></svg>
+                  </span>
+                  <div>
+                    <div class="learn-glance-title">FCFS</div>
+                    <div class="learn-glance-sub">First Come, First Served</div>
+                  </div>
+                </div>
+                <span class="badge badge-violet">FIFO / Fair</span>
+                <p class="learn-glance-desc">Services requests strictly in arrival order. Zero starvation, high head movement.</p>
+              </a>
+
+              <a href="#algo-sstf" class="learn-glance-card">
+                <div class="learn-glance-top">
+                  <span class="learn-glance-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="12 4 15 9 9 14 19 20"/><circle cx="12" cy="4" r="1.5" fill="var(--text-muted)"/><circle cx="19" cy="20" r="1.5" fill="var(--success)"/></svg>
+                  </span>
+                  <div>
+                    <div class="learn-glance-title">SSTF</div>
+                    <div class="learn-glance-sub">Shortest Seek Time First</div>
+                  </div>
+                </div>
+                <span class="badge badge-service">Greedy / Low Seek</span>
+                <p class="learn-glance-desc">Services closest cylinder first. Minimizes seek travel, risks starvation.</p>
+              </a>
+
+              <a href="#algo-scan" class="learn-glance-card">
+                <div class="learn-glance-top">
+                  <span class="learn-glance-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><polyline points="6 5 20 12 4 19"/><circle cx="20" cy="12" r="1.8" fill="var(--warning)" stroke="none"/></svg>
+                  </span>
+                  <div>
+                    <div class="learn-glance-title">SCAN</div>
+                    <div class="learn-glance-sub">Elevator Algorithm</div>
+                  </div>
+                </div>
+                <span class="badge badge-boundary">Bidirectional Sweep</span>
+                <p class="learn-glance-desc">Sweeps to physical boundary, reverses. Prevents starvation, predictable.</p>
+              </a>
+
+              <a href="#algo-c-scan" class="learn-glance-card">
+                <div class="learn-glance-top">
+                  <span class="learn-glance-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+                  </span>
+                  <div>
+                    <div class="learn-glance-title">C-SCAN</div>
+                    <div class="learn-glance-sub">Circular SCAN</div>
+                  </div>
+                </div>
+                <span class="badge badge-wrap">One-Way Wrap</span>
+                <p class="learn-glance-desc">Services in one direction, wraps directly to start. Uniform wait times.</p>
+              </a>
+            </div>
+
+            <div id="comparison-summary" style="scroll-margin-top: 5.25rem;">
+              <h3 style="font-size: 0.88rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.5rem;">Algorithm Comparison Summary Table</h3>
+              <div class="table-wrap">
+                <table class="data-table" aria-label="Summary of four disk scheduling algorithms">
+                  <thead>
+                    <tr>
+                      <th>Algorithm</th>
+                      <th>Starvation</th>
+                      <th>Boundary Sweep</th>
+                      <th class="num-col">Benchmark</th>
+                      <th>Primary Advantage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono"><strong>FCFS</strong></td>
+                      <td>None</td>
+                      <td>No</td>
+                      <td class="mono num-col">640 cyl</td>
+                      <td>Strict arrival fairness</td>
+                    </tr>
+                    <tr>
+                      <td class="mono"><strong>SSTF</strong></td>
+                      <td>Possible</td>
+                      <td>No</td>
+                      <td class="mono num-col">236 cyl</td>
+                      <td>Minimum local seek distance</td>
+                    </tr>
+                    <tr>
+                      <td class="mono"><strong>SCAN</strong></td>
+                      <td>None</td>
+                      <td>Yes</td>
+                      <td class="mono num-col">331 cyl</td>
+                      <td>Predictable bidirectional sweep</td>
+                    </tr>
+                    <tr>
+                      <td class="mono"><strong>C-SCAN</strong></td>
+                      <td>None</td>
+                      <td>Yes (One-Way)</td>
+                      <td class="mono num-col">382 cyl</td>
+                      <td>Uniform response times</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Core Concepts A through L -->
+      <section id="fundamentals" class="panel-card" style="scroll-margin-top: 5.25rem; margin-bottom: 1.35rem;">
         <div class="panel-header">
-          <h2 class="panel-title">Foundations of Disk Storage &amp; Scheduling</h2>
+          <h2 class="panel-title">Foundations of Disk Storage &amp; Scheduling (A–L)</h2>
           <span class="badge badge-violet">OS Fundamentals</span>
         </div>
 
-        <p>
-          When multiple processes read and write files concurrently, the operating system maintains a queue of pending disk I/O requests. Because mechanical read/write heads must physically traverse spinning platters, the service order directly governs system throughput and response-time predictability.
-        </p>
-
-        <div class="concept-list-grid">
+        <div class="concept-list-grid" style="margin-top: 0;">
           <div class="concept-item">
             <h3><span class="concept-index">A.</span>What is Disk Scheduling?</h3>
-            <p>
-              Disk scheduling is the operating system policy that determines the sequence in which pending disk read/write requests are serviced by the drive's read/write head assembly.
-            </p>
+            <p>The operating system policy that determines the sequence in which pending disk read/write requests are serviced by the drive's head assembly.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">B.</span>Why is Disk Scheduling Needed?</h3>
-            <p>
-              Mechanical actuator movement is orders of magnitude slower than electronic memory access. Intelligent request ordering minimizes wasted arm travel, elevates I/O throughput, and bounds waiting times.
-            </p>
+            <p>Mechanical actuator motion is orders of magnitude slower than RAM. Request ordering cuts wasted arm travel and bounds response times.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">C.</span>What is a Disk?</h3>
-            <p>
-              A magnetic hard disk drive (HDD) is a non-volatile secondary storage device that stores data on rapidly rotating platters accessed by radially moving read/write heads.
-            </p>
+            <p>A magnetic hard disk drive (HDD) stores persistent data on rapidly rotating platters accessed by radially moving read/write heads.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">D.</span>What is a Disk Platter?</h3>
-            <p>
-              A platter is a rigid, precision-machined disc coated with magnetic media on both surfaces. Drives stack multiple platters on a shared central spindle rotating at 5,400 to 15,000 RPM.
-            </p>
+            <p>A rigid disc coated with magnetic media on both surfaces, stacked on a central spindle rotating at 5,400 to 15,000 RPM.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">E.</span>What is a Track?</h3>
-            <p>
-              Each platter surface is partitioned into thousands of concentric rings called tracks. Every track contains fixed-size sectors at a specific radial distance from the spindle.
-            </p>
+            <p>Each platter surface is partitioned into concentric circular rings called tracks containing fixed-size sectors.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">F.</span>What is a Cylinder?</h3>
-            <p>
-              A cylinder is the vertical stack of tracks situated at the identical radius across all platter surfaces. Because all heads move in unison on one actuator comb, switching surfaces within a cylinder requires zero arm movement.
-            </p>
+            <p>The vertical stack of tracks at the identical radius across all platter surfaces; switching surfaces within a cylinder requires zero seek movement.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">G.</span>What is a Disk Head?</h3>
-            <p>
-              A disk head is an electromagnetic transducer suspended nanometers above each platter surface. Shifting the actuator arm moves every head radially from one cylinder index to another.
-            </p>
+            <p>An electromagnetic transducer flying nanometers above each platter surface, positioned radially by the actuator arm.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">H.</span>What is a Disk I/O Request?</h3>
-            <p>
-              A disk I/O request is an operating system operation to read or write sectors mapped to a target cylinder, surface head, and angular sector offset.
-            </p>
+            <p>An operating system operation to read or write sectors mapped to a target cylinder index.</p>
           </div>
         </div>
 
-        <!-- SVG Disk Geometry Diagram -->
-        <div id="disk-anatomy" class="viz-stage" style="margin: 1.5rem 0; scroll-margin-top: 5.5rem;">
-          <svg viewBox="0 0 740 210" class="preview-svg" role="img" aria-label="Diagram of disk platter, concentric tracks, cylinder alignment, and actuator arm head">
-            <rect x="8" y="8" width="724" height="194" rx="10" fill="var(--viz-bg)" stroke="var(--border)"/>
-            <!-- Platter & Tracks -->
-            <circle cx="155" cy="105" r="82" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="2"/>
-            <circle cx="155" cy="105" r="64" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-dasharray="5 3"/>
-            <circle cx="155" cy="105" r="45" fill="none" stroke="var(--viz-grid-major)" stroke-width="1.2"/>
-            <circle cx="155" cy="105" r="26" fill="none" stroke="var(--viz-grid-major)" stroke-width="1.2"/>
-            <circle cx="155" cy="105" r="10" fill="var(--surface-elevated)" stroke="var(--text-secondary)" stroke-width="1.5"/>
-            <!-- Actuator Arm -->
-            <line x1="275" y1="168" x2="198" y2="62" stroke="var(--highlight)" stroke-width="4" stroke-linecap="round"/>
-            <circle cx="275" cy="168" r="8" fill="var(--highlight)"/>
-            <rect x="191" y="55" width="12" height="12" rx="2.5" fill="var(--success)"/>
-            <!-- Labels -->
-            <text x="335" y="46" fill="var(--text-primary)" font-size="13" font-weight="600">Physical Geometry &amp; Seek Mechanics</text>
-            <text x="335" y="74" fill="var(--text-secondary)" font-size="12">Concentric rings represent cylinders numbered 0 to disk_size - 1.</text>
-            <text x="335" y="100" fill="var(--accent-soft)" font-size="12">Dashed violet ring: Target track / cylinder on platter surface.</text>
-            <text x="335" y="126" fill="var(--highlight)" font-size="12">Champagne actuator arm: Radial positioning across cylinders (Seek Time).</text>
-            <text x="335" y="152" fill="var(--success)" font-size="12">Emerald transducer: Read/write head positioned over active cylinder.</text>
-            <text x="335" y="178" fill="var(--text-muted)" font-size="11.5">Scheduling policies minimize cumulative radial travel across cylinders.</text>
-          </svg>
-        </div>
-
-        <!-- Concepts I through L -->
-        <div id="latency-components" class="concept-list-grid" style="scroll-margin-top: 5.5rem;">
+        <div id="latency-components" class="concept-list-grid" style="scroll-margin-top: 5.25rem; margin-top: 0;">
           <div class="concept-item">
             <h3><span class="concept-index">I.</span>What is Seek Time?</h3>
-            <p>
-              Seek time is the physical duration required for the actuator arm to reposition the read/write head from its current cylinder to the target cylinder. Seek time is typically the dominant optimization target of OS disk scheduling.
-            </p>
+            <p>The physical time required to move the actuator arm from its current cylinder to the target cylinder—the primary target of disk scheduling.</p>
           </div>
-
           <div class="concept-item">
             <h3><span class="concept-index">J.</span>What is Rotational Latency?</h3>
-            <p>
-              After the head settles on the target cylinder, rotational latency is the additional wait for the spinning platter to bring the target sector beneath the head.
-            </p>
+            <p>The wait for the spinning platter to rotate the target sector underneath the read/write head after seeking finishes.</p>
           </div>
-
           <div class="concept-item" style="border-bottom: none;">
             <h3><span class="concept-index">K.</span>What is Transfer Time?</h3>
-            <p>
-              Transfer time is the interval spent magnetically reading or writing the sector's data payload as it rotates past the transducer.
-            </p>
+            <p>The duration spent magnetically reading or writing sector data as it passes under the transducer.</p>
           </div>
-
           <div class="concept-item" style="border-bottom: none;">
             <h3><span class="concept-index">L.</span>What is Total Head Movement?</h3>
-            <p>
-              Total head movement is the sum of absolute cylinder distances (<span class="mono">&Sigma;|next &minus; current|</span>) across every physical movement segment, including required boundary sweeps and circular wraps.
-            </p>
+            <p>The sum of absolute cylinder distances (<span class="mono">&Sigma;|next &minus; current|</span>) across all segments, including boundary sweeps and circular wraps.</p>
           </div>
         </div>
       </section>
 
-      <!-- Part 2: Individual Algorithm Deep Dives -->
-      <div style="margin: 2.25rem 0 1.15rem;">
-        <h2 class="section-title">The Four Standard Disk Scheduling Algorithms</h2>
+      <!-- Individual Algorithm Deep Dives (Preserves #algo-fcfs .. #algo-c-scan) -->
+      <div style="margin: 1.5rem 0 1rem;">
+        <h2 class="section-title">Algorithm Deep Dives &amp; Worked Traces</h2>
         <p class="section-desc">
-          Worked traces below use the canonical benchmark: <strong>Disk Size = 200 (0–199)</strong>, <strong>Initial Head = 53</strong>, <strong>Initial Direction = Right</strong>, and <strong>Requests = [98, 183, 37, 122, 14, 124, 65, 67]</strong>.
+          Canonical benchmark: <strong>Disk Size = 200 (0–199)</strong>, <strong>Initial Head = 53</strong>, <strong>Direction = Right</strong>, <strong>Queue = [98, 183, 37, 122, 14, 124, 65, 67]</strong>.
         </p>
       </div>
 
-      <!-- 1. FCFS -->
       <article id="algo-fcfs" class="learn-algo-block">
         <div class="algo-card-top">
           <span class="algo-code-badge">FCFS</span>
           <a href="{{ url_for('pages.simulator', algorithm='FCFS') }}" class="btn btn-primary btn-sm">Open FCFS in Simulator</a>
         </div>
         <h3>First Come, First Served (FCFS)</h3>
-        <p>
-          <strong>Simple Definition:</strong> Requests are serviced strictly in chronological arrival order without reordering.
-        </p>
-        <p>
-          <strong>How It Works:</strong> The controller dequeues each request in FIFO sequence and seeks directly to its cylinder regardless of intermediate requests along the path.
-        </p>
+        <p>Services requests strictly in chronological arrival order without reordering, guaranteeing zero starvation at the expense of wide swings.</p>
         <div class="example-walkthrough">
-          <strong>Step-by-Step Benchmark (Head = 53):</strong><br>
+          <strong>Benchmark Trace (Head = 53):</strong>
           <span class="mono">53 &rarr; 98 (45) &rarr; 183 (85) &rarr; 37 (146) &rarr; 122 (85) &rarr; 14 (108) &rarr; 124 (110) &rarr; 65 (59) &rarr; 67 (2)</span><br>
-          <strong>Total Head Movement:</strong> <span class="mono">640 cylinders</span>.
+          <strong>Total Head Movement:</strong> <span class="mono">640 cylinders</span> (Avg: 80.00 cyl/req).
         </div>
         <div class="pros-cons-grid">
-          <div class="pro-box">
-            <h4>Advantages</h4>
-            <ul>
-              <li>Strict arrival fairness with zero starvation.</li>
-              <li>Minimal algorithmic complexity and state overhead.</li>
-            </ul>
-          </div>
-          <div class="con-box">
-            <h4>Disadvantages</h4>
-            <ul>
-              <li>Wide back-and-forth swings across distant cylinders.</li>
-              <li>High average seek movement under multi-process load.</li>
-            </ul>
-          </div>
+          <div class="pro-box"><h4>Advantages</h4><ul><li>Strict arrival fairness with zero starvation.</li><li>Minimal algorithmic complexity.</li></ul></div>
+          <div class="con-box"><h4>Disadvantages</h4><ul><li>Wide back-and-forth swings across distant cylinders.</li><li>High average seek travel under load.</li></ul></div>
         </div>
         <div class="characteristic-line"><strong>Important Characteristic:</strong> Direction-independent; suitable primarily for light I/O queues.</div>
       </article>
 
-      <!-- 2. SSTF -->
       <article id="algo-sstf" class="learn-algo-block">
         <div class="algo-card-top">
           <span class="algo-code-badge">SSTF</span>
           <a href="{{ url_for('pages.simulator', algorithm='SSTF') }}" class="btn btn-primary btn-sm">Open SSTF in Simulator</a>
         </div>
         <h3>Shortest Seek Time First (SSTF)</h3>
-        <p>
-          <strong>Simple Definition:</strong> Selects whichever pending request has the smallest cylinder distance from the current head position.
-        </p>
-        <p>
-          <strong>How It Works:</strong> Evaluates <span class="mono">|request &minus; current_head|</span> across pending items and services the minimum. Equidistant ties break deterministically toward the lower cylinder number, then original arrival order.
-        </p>
+        <p>Greedily selects whichever pending request minimizes <span class="mono">|request &minus; current_head|</span>. Equidistant ties break toward the lower cylinder number, then original arrival order.</p>
         <div class="example-walkthrough">
-          <strong>Step-by-Step Benchmark (Head = 53):</strong><br>
+          <strong>Benchmark Trace (Head = 53):</strong>
           <span class="mono">53 &rarr; 65 (12) &rarr; 67 (2) &rarr; 37 (30) &rarr; 14 (23) &rarr; 98 (84) &rarr; 122 (24) &rarr; 124 (2) &rarr; 183 (59)</span><br>
-          <strong>Total Head Movement:</strong> <span class="mono">236 cylinders</span>.
+          <strong>Total Head Movement:</strong> <span class="mono">236 cylinders</span> (Avg: 29.50 cyl/req).
         </div>
         <div class="pros-cons-grid">
-          <div class="pro-box">
-            <h4>Advantages</h4>
-            <ul>
-              <li>Substantially lowers total cylinder travel and mean response time.</li>
-              <li>Strong throughput for localized request clusters.</li>
-            </ul>
-          </div>
-          <div class="con-box">
-            <h4>Disadvantages</h4>
-            <ul>
-              <li>Susceptible to <strong>starvation</strong> of distant cylinders during continuous local arrivals.</li>
-              <li>Higher waiting-time variance than elevator policies.</li>
-            </ul>
-          </div>
+          <div class="pro-box"><h4>Advantages</h4><ul><li>Substantially lowers total cylinder travel and mean seek time.</li><li>High throughput on clustered workloads.</li></ul></div>
+          <div class="con-box"><h4>Disadvantages</h4><ul><li>Susceptible to starvation of distant cylinders under localized bursts.</li><li>Higher waiting-time variance than elevator sweeps.</li></ul></div>
         </div>
         <div class="characteristic-line"><strong>Important Characteristic:</strong> Greedy local heuristic analogous to Shortest Job First (SJF).</div>
       </article>
 
-      <!-- 3. SCAN -->
       <article id="algo-scan" class="learn-algo-block">
         <div class="algo-card-top">
           <span class="algo-code-badge">SCAN</span>
           <a href="{{ url_for('pages.simulator', algorithm='SCAN') }}" class="btn btn-primary btn-sm">Open SCAN in Simulator</a>
         </div>
         <h3>SCAN (Elevator Algorithm)</h3>
-        <p>
-          <strong>Simple Definition:</strong> The disk arm sweeps continuously in one direction servicing encountered requests until reaching the physical disk boundary, then reverses direction.
-        </p>
-        <p>
-          <strong>How It Works:</strong> Moving in the configured initial direction (<span class="mono">Right &rarr; 199</span> or <span class="mono">Left &rarr; 0</span>), SCAN services every request along its path, visits the physical boundary cylinder when opposite-side requests remain, and reverses sweep direction.
-        </p>
+        <p>Sweeps continuously in the initial direction servicing encountered requests, travels to the physical disk boundary (<span class="mono">199</span> or <span class="mono">0</span>) if opposite-side requests remain, and reverses.</p>
         <div class="example-walkthrough">
-          <strong>Step-by-Step Benchmark (Head = 53, Right):</strong><br>
-          Service Order: <span class="mono">65, 67, 98, 122, 124, 183, 37, 14</span><br>
-          Physical Path: <span class="mono">53 &rarr; 65 &rarr; 67 &rarr; 98 &rarr; 122 &rarr; 124 &rarr; 183 &rarr; [199 boundary] &rarr; 37 &rarr; 14</span><br>
+          <strong>Benchmark Trace (Head = 53, Right):</strong>
+          <span class="mono">53 &rarr; 65 &rarr; 67 &rarr; 98 &rarr; 122 &rarr; 124 &rarr; 183 &rarr; [199 boundary] &rarr; 37 &rarr; 14</span><br>
           <strong>Total Head Movement:</strong> <span class="mono">(199 &minus; 53) + (199 &minus; 14) = 331 cylinders</span>.
         </div>
         <div class="pros-cons-grid">
-          <div class="pro-box">
-            <h4>Advantages</h4>
-            <ul>
-              <li>Eliminates indefinite starvation while maintaining high throughput.</li>
-              <li>Predictable upper bound on request wait times.</li>
-            </ul>
-          </div>
-          <div class="con-box">
-            <h4>Disadvantages</h4>
-            <ul>
-              <li>Incurs extra travel to cylinder 0 or disk_size &minus; 1 even when empty.</li>
-              <li>Favors middle cylinders and recently reversed regions.</li>
-            </ul>
-          </div>
+          <div class="pro-box"><h4>Advantages</h4><ul><li>Eliminates indefinite starvation while preserving high throughput.</li><li>Predictable upper bound on wait times.</li></ul></div>
+          <div class="con-box"><h4>Disadvantages</h4><ul><li>Travels to physical boundary even when unrequested before reversing.</li><li>Visits mid-disk tracks more evenly than extremes.</li></ul></div>
         </div>
-        <div class="characteristic-line"><strong>Important Characteristic:</strong> Physical boundary visit is counted in movement but never counted as a serviced request.</div>
+        <div class="characteristic-line"><strong>Important Characteristic:</strong> Boundary visit counts toward head movement, never as a serviced request.</div>
       </article>
 
-      <!-- 4. C-SCAN -->
       <article id="algo-c-scan" class="learn-algo-block">
         <div class="algo-card-top">
           <span class="algo-code-badge">C-SCAN</span>
           <a href="{{ url_for('pages.simulator', algorithm='C-SCAN') }}" class="btn btn-primary btn-sm">Open C-SCAN in Simulator</a>
         </div>
         <h3>Circular SCAN (C-SCAN)</h3>
-        <p>
-          <strong>Simple Definition:</strong> Services requests in one sweep direction to the physical disk boundary, jumps directly to the opposite boundary without servicing, and continues in the same direction.
-        </p>
-        <p>
-          <strong>How It Works:</strong> Treating cylinders as a circular ring, the arm sweeps in the selected direction to the physical disk boundary (<span class="mono">199</span> or <span class="mono">0</span>), performs an unserviced return wrap to the opposite boundary (<span class="mono">0</span> or <span class="mono">199</span>), and resumes servicing remaining requests in the same direction.
-        </p>
+        <p>Sweeps in one direction to the physical boundary, jumps circularly to the opposite boundary without servicing requests on the return sweep, and resumes in the original direction.</p>
         <div class="example-walkthrough">
-          <strong>Step-by-Step Benchmark (Head = 53, Right):</strong><br>
-          Service Order: <span class="mono">65, 67, 98, 122, 124, 183, 14, 37</span><br>
-          Physical Path: <span class="mono">53 &rarr; 65 &rarr; 67 &rarr; 98 &rarr; 122 &rarr; 124 &rarr; 183 &rarr; [199 boundary] &rarr; [0 wrap] &rarr; 14 &rarr; 37</span><br>
-          <strong>Total Head Movement:</strong> <span class="mono">(199 &minus; 53) + (199 &minus; 0) + (37 &minus; 0) = 146 + 199 + 37 = 382 cylinders</span>.
+          <strong>Benchmark Trace (Head = 53, Right):</strong>
+          <span class="mono">53 &rarr; 65 &rarr; 67 &rarr; 98 &rarr; 122 &rarr; 124 &rarr; 183 &rarr; [199 boundary] &rarr; [0 wrap] &rarr; 14 &rarr; 37</span><br>
+          <strong>Total Head Movement:</strong> <span class="mono">146 + 199 + 37 = 382 cylinders</span>.
         </div>
         <div class="pros-cons-grid">
-          <div class="pro-box">
-            <h4>Advantages</h4>
-            <ul>
-              <li>Delivers uniform waiting times across inner, middle, and outer cylinders.</li>
-              <li>Prevents newly arrived edge requests from monopolizing the head upon reversal.</li>
-            </ul>
-          </div>
-          <div class="con-box">
-            <h4>Disadvantages</h4>
-            <ul>
-              <li>Full boundary-to-boundary return jump adds raw physical cylinder movement.</li>
-              <li>Visits both physical boundaries during wrap cycles even if edges are unrequested.</li>
-            </ul>
-          </div>
+          <div class="pro-box"><h4>Advantages</h4><ul><li>Uniform waiting times across inner, middle, and outer cylinders.</li><li>Avoids newly arrived edge bias after reversal.</li></ul></div>
+          <div class="con-box"><h4>Disadvantages</h4><ul><li>Full boundary-to-boundary return jump increases raw cylinder travel.</li><li>Incurs boundary overhead even for localized queues.</li></ul></div>
         </div>
         <div class="characteristic-line"><strong>Important Characteristic:</strong> Prioritizes response-time uniformity over raw minimum cylinder movement.</div>
       </article>
 
-      <!-- Part 3: Comparison Summary Matrix -->
-      <section id="comparison-summary" class="panel-card" style="scroll-margin-top: 5.5rem;">
-        <div class="panel-header">
-          <h2 class="panel-title">Algorithm Comparison Summary</h2>
-          <a href="{{ url_for('pages.comparison') }}" class="btn btn-secondary btn-sm">Run Live Comparison</a>
+      <!-- Bottom CTA Bar (Reference Image 4) -->
+      <div class="panel-card" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+        <div>
+          <h3 style="font-size: 1rem; margin-bottom: 0.15rem;">Ready to Apply Your Learning?</h3>
+          <p style="font-size: 0.84rem; margin: 0;">Test these principles live on custom workloads in the interactive simulator.</p>
         </div>
-        <div class="table-wrap">
-          <table class="data-table" aria-label="Summary of four disk scheduling algorithms">
-            <thead>
-              <tr>
-                <th>Algorithm</th>
-                <th>Direction Used</th>
-                <th>Boundary Travel</th>
-                <th>Starvation Risk</th>
-                <th class="num-col">Benchmark</th>
-                <th>Primary Strength</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="mono"><strong>FCFS</strong></td>
-                <td>No</td>
-                <td>Only if requested</td>
-                <td>None</td>
-                <td class="mono num-col">640 cyl</td>
-                <td>Strict arrival fairness &amp; simplicity</td>
-              </tr>
-              <tr>
-                <td class="mono"><strong>SSTF</strong></td>
-                <td>No</td>
-                <td>Only if requested</td>
-                <td>Possible</td>
-                <td class="mono num-col">236 cyl</td>
-                <td>Minimum local seek distance</td>
-              </tr>
-              <tr>
-                <td class="mono"><strong>SCAN</strong></td>
-                <td>Yes</td>
-                <td>Yes (before reversal)</td>
-                <td>None</td>
-                <td class="mono num-col">331 cyl</td>
-                <td>Predictable bidirectional elevator sweep</td>
-              </tr>
-              <tr>
-                <td class="mono"><strong>C-SCAN</strong></td>
-                <td>Yes</td>
-                <td>Yes (both boundaries on wrap)</td>
-                <td>None</td>
-                <td class="mono num-col">382 cyl</td>
-                <td>Uniform waiting time across disk</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="cta-actions">
+          <a href="{{ url_for('pages.simulator') }}" class="btn btn-primary">Launch Simulator</a>
+          <a href="{{ url_for('pages.comparison') }}" class="btn btn-secondary">Compare All 4 Policies</a>
         </div>
-      </section>
+      </div>
     </div>
   </div>
 </section>

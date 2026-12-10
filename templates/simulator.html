@@ -11,7 +11,11 @@
         Configure disk geometry, initial head position, and I/O request queues to inspect deterministic seek trajectories and step-by-step execution.
       </p>
     </div>
-    <div>
+    <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+      <a href="{{ url_for('pages.comparison') }}" class="btn btn-secondary">
+        <svg width="15" height="15" aria-hidden="true"><use href="#icon-bar-chart"></use></svg>
+        <span>Compare All 4</span>
+      </a>
       <button type="button" class="btn btn-secondary" id="btn-download-csv" disabled title="Run a simulation to export CSV report">
         <svg width="15" height="15" aria-hidden="true"><use href="#icon-download"></use></svg>
         <span>Download CSV Report</span>
@@ -29,63 +33,21 @@
       <div id="sim-alert-text"></div>
     </div>
 
-    <div class="simulator-layout">
-      <!-- Left Engineering Configuration Panel -->
-      <aside aria-label="Simulation Configuration">
+    <div class="simulator-studio-grid">
+      <!-- Left Panel: Simulation Settings (Reference Image 3) -->
+      <aside aria-label="Simulation Settings">
         <form id="simulator-form" class="panel-card" novalidate>
           <div class="panel-header">
             <h2 class="panel-title">
               <svg width="16" height="16" class="panel-title-icon" aria-hidden="true"><use href="#icon-sliders"></use></svg>
-              <span>Configuration</span>
+              <span>Simulation Settings</span>
             </h2>
-            <span class="brand-tag" id="range-indicator">0 – {{ defaults.disk_size - 1 }}</span>
-          </div>
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label for="sim-disk-size" class="form-label">Disk Size</label>
-              <input type="number" id="sim-disk-size" name="disk_size" class="form-input mono"
-                value="{{ defaults.disk_size }}" min="1" max="100000" step="1" required>
-              <span class="form-helper">Cylinders 0 to disk_size &minus; 1.</span>
-            </div>
-
-            <div class="form-group">
-              <label for="sim-head-pos" class="form-label">Initial Head</label>
-              <input type="number" id="sim-head-pos" name="head_position" class="form-input mono"
-                value="{{ defaults.head_position }}" min="0" step="1" required>
-              <span class="form-helper" id="head-range-helper">Valid range: 0 to {{ defaults.disk_size - 1 }}.</span>
-            </div>
+            <span class="badge badge-violet mono" id="range-indicator">0 – {{ defaults.disk_size - 1 }}</span>
           </div>
 
           <div class="form-group">
-            <label for="sim-requests" class="form-label">
-              <span>Request Queue</span>
-              <span class="mono form-label-meta" id="request-count-badge">8 items</span>
-            </label>
-            <textarea id="sim-requests" name="requests" class="form-textarea" rows="3"
-              placeholder="e.g. 98, 183, 37, 122, 14, 124, 65, 67">{{ defaults.requests_str }}</textarea>
-            <span class="form-helper">Comma-separated integers within cylinder bounds. Duplicates and empty queues are supported.</span>
-          </div>
-
-          <div class="form-group">
-            <span class="form-label" id="direction-group-label">Initial Direction</span>
-            <div class="segmented-group" role="radiogroup" aria-labelledby="direction-group-label">
-              <button type="button" class="choice-btn {% if defaults.direction == 'left' %}is-selected{% endif %}"
-                data-direction="left" role="radio" aria-checked="{{ 'true' if defaults.direction == 'left' else 'false' }}">
-                <span>Left (&rarr; 0)</span>
-              </button>
-              <button type="button" class="choice-btn {% if defaults.direction == 'right' %}is-selected{% endif %}"
-                data-direction="right" role="radio" aria-checked="{{ 'true' if defaults.direction == 'right' else 'false' }}">
-                <span>Right (&rarr; Max)</span>
-              </button>
-            </div>
-            <input type="hidden" id="sim-direction" name="direction" value="{{ defaults.direction }}">
-            <span class="form-helper" id="direction-helper">Governs initial sweep direction for SCAN and C-SCAN.</span>
-          </div>
-
-          <div class="form-group">
-            <span class="form-label" id="algo-group-label">Scheduling Algorithm</span>
-            <div class="algo-selector-grid" role="radiogroup" aria-labelledby="algo-group-label">
+            <span class="form-label" id="algo-group-label">Algorithm Selector</span>
+            <div class="algo-pill-row" role="radiogroup" aria-labelledby="algo-group-label">
               {% for algo in algorithms %}
               <button type="button" class="choice-btn {% if defaults.algorithm == algo.code %}is-selected{% endif %}"
                 data-algorithm="{{ algo.code }}" role="radio"
@@ -99,9 +61,85 @@
             <span class="form-helper" id="selected-algo-desc">{{ algorithm_map[defaults.algorithm].full_name }}</span>
           </div>
 
-          <!-- Predefined Examples Loader -->
           <div class="form-group">
-            <label for="sim-example-select" class="form-label">Predefined Examples</label>
+            <label for="sim-disk-size" class="form-label">
+              <span>Disk Size (Cylinders)</span>
+              <span class="form-label-meta mono" id="disk-size-meta">{{ defaults.disk_size }} (0–{{ defaults.disk_size - 1 }})</span>
+            </label>
+            <input type="number" id="sim-disk-size" name="disk_size" class="form-input mono"
+              value="{{ defaults.disk_size }}" min="1" max="100000" step="1" required>
+            <div class="slider-row">
+              <input type="range" id="sim-disk-slider" class="range-slider" min="10" max="1000" step="10" value="{{ defaults.disk_size }}" aria-label="Disk size slider">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sim-head-pos" class="form-label">
+              <span>Initial Head Position</span>
+              <span class="form-label-meta mono" id="head-range-helper">Valid: 0–{{ defaults.disk_size - 1 }}</span>
+            </label>
+            <input type="number" id="sim-head-pos" name="head_position" class="form-input mono"
+              value="{{ defaults.head_position }}" min="0" step="1" required>
+            <div class="slider-row">
+              <input type="range" id="sim-head-slider" class="range-slider" min="0" max="{{ defaults.disk_size - 1 }}" step="1" value="{{ defaults.head_position }}" aria-label="Initial head position slider">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <span class="form-label" id="direction-group-label">Head Direction</span>
+            <div class="segmented-group" role="radiogroup" aria-labelledby="direction-group-label">
+              <button type="button" class="choice-btn {% if defaults.direction == 'left' %}is-selected{% endif %}"
+                data-direction="left" role="radio" aria-checked="{{ 'true' if defaults.direction == 'left' else 'false' }}">
+                <span>Left (0)</span>
+              </button>
+              <button type="button" class="choice-btn {% if defaults.direction == 'right' %}is-selected{% endif %}"
+                data-direction="right" role="radio" aria-checked="{{ 'true' if defaults.direction == 'right' else 'false' }}">
+                <span>Right ({{ defaults.disk_size - 1 }})</span>
+              </button>
+            </div>
+            <input type="hidden" id="sim-direction" name="direction" value="{{ defaults.direction }}">
+            <span class="form-helper" id="direction-helper">Governs initial sweep direction for SCAN and C-SCAN.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="sim-requests" class="form-label">
+              <span>Request Queue</span>
+              <span class="mono form-label-meta" id="request-count-badge">8 items</span>
+            </label>
+            <textarea id="sim-requests" name="requests" class="form-textarea" rows="2"
+              placeholder="e.g. 98, 183, 37, 122, 14, 124, 65, 67">{{ defaults.requests_str }}</textarea>
+            <div class="queue-actions-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-generate-random">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-shuffle"></use></svg>
+                <span>Generate Random Queue</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-requests" title="Clear request queue">
+                <svg width="14" height="14" aria-hidden="true"><use href="#icon-trash"></use></svg>
+                <span>Clear</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Random Generator Options -->
+          <div class="generator-box" aria-label="Random Queue Options">
+            <div class="generator-header">
+              <span>Random Queue Parameters</span>
+              <svg width="14" height="14" class="generator-icon" aria-hidden="true"><use href="#icon-shuffle"></use></svg>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label for="rand-disk-size" class="form-label">Disk Size</label>
+                <input type="number" id="rand-disk-size" class="form-input mono" value="{{ defaults.disk_size }}" min="1" max="100000">
+              </div>
+              <div>
+                <label for="rand-count" class="form-label">Requests</label>
+                <input type="number" id="rand-count" class="form-input mono" value="8" min="1" max="200">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sim-example-select" class="form-label">Predefined Benchmark</label>
             <div class="inline-select-row">
               <select id="sim-example-select" class="form-select" aria-label="Choose a predefined example">
                 {% for ex in examples %}
@@ -113,133 +151,63 @@
             <span class="form-helper" id="example-helper-desc">{{ examples[0].description }}</span>
           </div>
 
-          <!-- Random Request Generator -->
-          <div class="generator-box" aria-label="Random Request Generator">
-            <div class="generator-header">
-              <span>Random Queue Generator</span>
-              <svg width="15" height="15" class="generator-icon" aria-hidden="true"><use href="#icon-shuffle"></use></svg>
-            </div>
-            <div class="form-row-2" style="margin-bottom: 0.65rem;">
-              <div>
-                <label for="rand-disk-size" class="form-label">Disk Size</label>
-                <input type="number" id="rand-disk-size" class="form-input mono" value="{{ defaults.disk_size }}" min="1" max="100000">
-              </div>
-              <div>
-                <label for="rand-count" class="form-label">Requests</label>
-                <input type="number" id="rand-count" class="form-input mono" value="8" min="1" max="200">
-              </div>
-            </div>
-            <button type="button" class="btn btn-subtle btn-sm btn-block" id="btn-generate-random">
-              <svg width="14" height="14" aria-hidden="true"><use href="#icon-shuffle"></use></svg>
-              <span>Generate Random Requests</span>
-            </button>
-          </div>
-
           <div class="control-actions-stack">
-            <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-run-sim">
-              <svg width="16" height="16" aria-hidden="true"><use href="#icon-play"></use></svg>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-run-sim">
+              <svg width="15" height="15" aria-hidden="true"><use href="#icon-play"></use></svg>
               <span>Run Simulation</span>
             </button>
-            <button type="button" class="btn btn-subtle btn-block" id="btn-reset-sim">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-restart"></use></svg>
+            <button type="button" class="btn btn-secondary btn-block" id="btn-reset-sim">
+              <svg width="14" height="14" aria-hidden="true"><use href="#icon-restart"></use></svg>
               <span>Reset to Defaults</span>
             </button>
           </div>
         </form>
       </aside>
 
-      <!-- Right Telemetry, Trajectory Graph & Execution Trace -->
+      <!-- Center Panel: Disk Head Trajectory Graph (Reference Image 3) -->
       <div id="simulator-results-region">
-        <!-- Six Performance Metrics Cards -->
-        <div class="metrics-grid" aria-label="Simulation Performance Metrics">
-          <div class="metric-card highlight-primary">
-            <div class="metric-label">Total Head Movement</div>
-            <div class="metric-value" id="metric-total-movement">--</div>
-            <div class="metric-unit">cylinders traversed</div>
-          </div>
-          <div class="metric-card highlight-champagne">
-            <div class="metric-label">Average / Request</div>
-            <div class="metric-value" id="metric-avg-movement">--</div>
-            <div class="metric-unit">cylinders / request</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Total Requests</div>
-            <div class="metric-value" id="metric-total-requests">--</div>
-            <div class="metric-unit">submitted I/O items</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Requests Serviced</div>
-            <div class="metric-value" id="metric-serviced-requests">--</div>
-            <div class="metric-unit">completed I/O items</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Initial Head</div>
-            <div class="metric-value" id="metric-initial-head">--</div>
-            <div class="metric-unit">starting cylinder</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Final Head</div>
-            <div class="metric-value" id="metric-final-head">--</div>
-            <div class="metric-unit">resting cylinder</div>
-          </div>
-        </div>
-
-        <p class="measurement-caption">
-          Telemetry convention: Head movement is measured strictly in physical cylinders (<span class="mono">&Sigma;|next &minus; current|</span>), not mechanical seek duration in milliseconds.
-        </p>
-
-        <!-- Service Sequence vs Full Physical Movement Path -->
-        <div class="sequence-grid">
-          <div class="sequence-box">
-            <div class="sequence-box-label">
-              <span>Serviced Request Sequence</span>
-              <span class="badge badge-service" id="seq-service-badge">0 serviced</span>
-            </div>
-            <div class="sequence-chain" id="seq-service-order">Run simulation to inspect service order.</div>
-          </div>
-          <div class="sequence-box">
-            <div class="sequence-box-label">
-              <span>Full Physical Head Movement Path</span>
-              <span class="badge badge-violet" id="seq-path-diff-badge">Includes start</span>
-            </div>
-            <div class="sequence-chain" id="seq-movement-path">Run simulation to inspect physical movement path.</div>
-          </div>
-        </div>
-
-        <!-- Disk-Head Trajectory Visualization Card -->
         <div class="panel-card">
-          <div class="panel-header">
-            <h2 class="panel-title">
-              <svg width="16" height="16" class="panel-title-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>
-              <span id="viz-card-heading">Disk-Head Trajectory Graph</span>
-            </h2>
+          <div class="panel-header" style="margin-bottom: 0.7rem;">
+            <div>
+              <h2 class="panel-title" style="margin-bottom: 0.35rem;">
+                <svg width="16" height="16" class="panel-title-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>
+                <span id="viz-card-heading">Disk Head Trajectory</span>
+              </h2>
+              <div class="viz-legend" aria-label="Visualization Legend">
+                <span class="legend-item"><span class="legend-swatch swatch-start"></span> Initial Head</span>
+                <span class="legend-item"><span class="legend-swatch swatch-head"></span> Active Head</span>
+                <span class="legend-item"><span class="legend-swatch swatch-serviced"></span> Serviced</span>
+                <span class="legend-item"><span class="legend-line line-seek"></span> Seek Path</span>
+                <span class="legend-item"><span class="legend-line line-boundary"></span> Boundary</span>
+                <span class="legend-item"><span class="legend-line line-wrap"></span> Circular Wrap</span>
+              </div>
+            </div>
             <span class="badge badge-champagne" id="viz-algo-pill">Ready</span>
           </div>
 
           <!-- Animation Transport Controls -->
           <div class="viz-toolbar" aria-label="Animation Playback Controls">
             <div class="transport-btns">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-anim-play" disabled>
-                <svg width="14" height="14" id="anim-play-icon" aria-hidden="true"><use href="#icon-play"></use></svg>
-                <svg width="14" height="14" id="anim-pause-icon" style="display:none" aria-hidden="true"><use href="#icon-pause"></use></svg>
-                <span id="anim-play-label">Play</span>
-              </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-anim-prev" disabled title="Previous Step">
-                <svg width="14" height="14" aria-hidden="true"><use href="#icon-step-back"></use></svg>
+                <svg width="13" height="13" aria-hidden="true"><use href="#icon-step-back"></use></svg>
                 <span>Prev</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-anim-play" disabled>
+                <svg width="13" height="13" id="anim-play-icon" aria-hidden="true"><use href="#icon-play"></use></svg>
+                <svg width="13" height="13" id="anim-pause-icon" style="display:none" aria-hidden="true"><use href="#icon-pause"></use></svg>
+                <span id="anim-play-label">Play</span>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-anim-next" disabled title="Next Step">
                 <span>Next</span>
-                <svg width="14" height="14" aria-hidden="true"><use href="#icon-step-forward"></use></svg>
+                <svg width="13" height="13" aria-hidden="true"><use href="#icon-step-forward"></use></svg>
               </button>
-              <button type="button" class="btn btn-subtle btn-sm" id="btn-anim-restart" disabled title="Restart Animation">
-                <svg width="14" height="14" aria-hidden="true"><use href="#icon-restart"></use></svg>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-anim-restart" disabled title="Restart Animation">
+                <svg width="13" height="13" aria-hidden="true"><use href="#icon-restart"></use></svg>
                 <span>Restart</span>
               </button>
             </div>
 
             <div class="speed-control" role="group" aria-label="Animation Speed">
-              <span>Speed:</span>
               <button type="button" class="speed-btn" data-speed="0.5">0.5x</button>
               <button type="button" class="speed-btn is-active" data-speed="1">1x</button>
               <button type="button" class="speed-btn" data-speed="2">2x</button>
@@ -247,32 +215,11 @@
             </div>
           </div>
 
-          <!-- Live Animation Telemetry Readout -->
-          <div class="telemetry-strip" aria-live="polite">
-            <div class="telemetry-item">
-              <span class="telemetry-key">Active Step</span>
-              <span class="telemetry-val" id="tel-step">0 / 0</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-key">Head Cylinder</span>
-              <span class="telemetry-val" id="tel-current-cyl">--</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-key">Destination</span>
-              <span class="telemetry-val" id="tel-dest-cyl">--</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-key">Step Distance</span>
-              <span class="telemetry-val" id="tel-step-dist">0 cyl</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-key">Cumulative</span>
-              <span class="telemetry-val" id="tel-cum-dist">0 cyl</span>
-            </div>
-            <div class="telemetry-item">
-              <span class="telemetry-key">Action State</span>
-              <span class="telemetry-val" id="tel-status">Idle</span>
-            </div>
+          <!-- Step Status Line -->
+          <div class="viz-step-banner" aria-live="polite">
+            <span id="tel-step" class="mono" style="font-weight: 600; color: var(--accent);">0 / 0</span>
+            <span>&nbsp;·&nbsp;</span>
+            <span id="tel-status">Idle</span>
           </div>
 
           <!-- SVG Visualization Canvas -->
@@ -280,26 +227,84 @@
             <svg id="sim-viz-svg" class="viz-svg" viewBox="0 0 820 420" role="img" aria-label="Interactive disk head movement visualization"></svg>
           </div>
 
-          <!-- Graph Legend -->
-          <div class="viz-legend" aria-label="Visualization Legend">
-            <span class="legend-item"><span class="legend-swatch swatch-start"></span> Initial Head</span>
-            <span class="legend-item"><span class="legend-swatch swatch-head"></span> Active Disk Head</span>
-            <span class="legend-item"><span class="legend-swatch swatch-serviced"></span> Serviced Request</span>
-            <span class="legend-item"><span class="legend-swatch swatch-pending"></span> Pending Request</span>
-            <span class="legend-item"><span class="legend-line line-seek"></span> Violet Seek Path</span>
-            <span class="legend-item"><span class="legend-line line-boundary"></span> Boundary Sweep</span>
-            <span class="legend-item"><span class="legend-line line-wrap"></span> Circular Wrap</span>
+          <!-- Bottom Live Telemetry Strip -->
+          <div class="telemetry-strip" aria-live="polite">
+            <div class="telemetry-item">
+              <span class="telemetry-key">Current Cylinder:</span>
+              <span class="telemetry-val" id="tel-current-cyl">--</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-key">Next Destination:</span>
+              <span class="telemetry-val" id="tel-dest-cyl">--</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-key">Movement:</span>
+              <span class="telemetry-val" id="tel-step-dist">0 cyl</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-key">Cumulative:</span>
+              <span class="telemetry-val" id="tel-cum-dist">0 cyl</span>
+            </div>
           </div>
 
-          <!-- Backend Explanatory Messages -->
+          <!-- Service Sequence vs Physical Movement Path -->
+          <div class="sequence-grid">
+            <div class="sequence-box">
+              <div class="sequence-box-label">
+                <span>Serviced Request Sequence</span>
+                <span class="badge badge-service" id="seq-service-badge">0 serviced</span>
+              </div>
+              <div class="sequence-chain" id="seq-service-order">Run simulation to inspect service order.</div>
+            </div>
+            <div class="sequence-box">
+              <div class="sequence-box-label">
+                <span>Physical Head Movement Path</span>
+                <span class="badge badge-violet" id="seq-path-diff-badge">Includes start</span>
+              </div>
+              <div class="sequence-chain" id="seq-movement-path">Run simulation to inspect physical movement path.</div>
+            </div>
+          </div>
+
           <ul class="notes-list" id="sim-notes-list"></ul>
         </div>
+      </div>
 
-        <!-- Step-by-Step Execution Table -->
+      <!-- Right Column: Metrics Overview + Step-by-Step Execution Trace (Reference Image 3) -->
+      <div class="simulator-right-col">
         <div class="panel-card">
-          <div class="panel-header">
+          <div class="panel-header" style="margin-bottom: 0.75rem;">
+            <h2 class="panel-title">Metrics Overview</h2>
+            <span class="panel-hint mono"><span id="metric-initial-head">--</span> &rarr; <span id="metric-final-head">--</span></span>
+          </div>
+
+          <div class="sim-metrics-2x2" aria-label="Simulation Performance Metrics">
+            <div class="metric-card highlight-primary">
+              <div class="metric-label">Total Head Movement</div>
+              <div class="metric-value"><span id="metric-total-movement">--</span></div>
+              <div class="metric-unit">cylinders</div>
+            </div>
+            <div class="metric-card highlight-champagne">
+              <div class="metric-label">Average Seek Distance</div>
+              <div class="metric-value"><span id="metric-avg-movement">--</span></div>
+              <div class="metric-unit">cylinders / req</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Total Requests</div>
+              <div class="metric-value"><span id="metric-serviced-requests">--</span> / <span id="metric-total-requests">--</span></div>
+              <div class="metric-unit">serviced / submitted</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Execution Time</div>
+              <div class="metric-value" id="metric-exec-time">--</div>
+              <div class="metric-unit">API round-trip</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header" style="margin-bottom: 0.75rem;">
             <h2 class="panel-title">Step-by-Step Execution Trace</h2>
-            <span class="panel-hint">Click any row to synchronize graph &amp; head position</span>
+            <span class="panel-hint">Click row to jump</span>
           </div>
 
           <div class="table-wrap">
@@ -307,11 +312,11 @@
               <thead>
                 <tr>
                   <th>Step</th>
-                  <th class="num-col">Current Cyl</th>
-                  <th class="num-col">Next Cyl</th>
-                  <th class="num-col">Movement</th>
-                  <th class="num-col">Cumulative</th>
-                  <th>Action &amp; Selection Reasoning</th>
+                  <th class="num-col">Curr</th>
+                  <th class="num-col">Next</th>
+                  <th class="num-col">Move</th>
+                  <th class="num-col">Cum.</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody id="sim-steps-tbody">
@@ -320,6 +325,11 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <div class="action-reasoning-box" id="sim-action-reasoning-box">
+            <strong>Action Reasoning</strong>
+            <span id="sim-action-reasoning">Run a simulation or click any execution step to inspect scheduling decision reasoning.</span>
           </div>
         </div>
       </div>

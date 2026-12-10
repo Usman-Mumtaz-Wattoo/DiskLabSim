@@ -1,13 +1,13 @@
 /**
  * DiskLab — Interactive SVG Disk-Head Trajectory Visualizer & Animation Controller.
  *
- * Palette mapping:
- * - Standard Seek Path: Electric Violet (var(--accent))
- * - Active Head Carriage & Puck: Champagne (var(--highlight))
- * - Initial Head Position: Soft Lavender (var(--accent-soft))
- * - Serviced Requests: Emerald (var(--success))
- * - Physical Boundary Sweep: Warm Amber (var(--warning), dashed)
- * - Circular Wrap Jump: Info Periwinkle (var(--info), dashed)
+ * Clean Light-Canvas Analytics Palette:
+ * - Standard Seek Path: Royal Indigo (#4F46E5)
+ * - Active Head Carriage & Halo: Indigo (#4F46E5) + Soft Indigo Ring
+ * - Initial Head Position: Slate (#64748B)
+ * - Serviced Requests: Emerald (#059669)
+ * - Physical Boundary Sweep: Warm Amber (#D97706, dashed)
+ * - Circular Wrap Jump: Cyan (#0891B2, dashed)
  *
  * Consumes authoritative Python simulation output without recalculating logic.
  */
@@ -228,7 +228,7 @@
           destinationCylinder: activeStep.to_cylinder,
           stepDistance: activeStep.distance,
           cumulativeDistance: liveCum,
-          statusLabel: activeStep.action_label,
+          statusLabel: activeStep.action_label + ' (Cylinder ' + activeStep.to_cylinder + ')',
           activeStepObj: activeStep,
         };
       }
@@ -243,7 +243,7 @@
           destinationCylinder: nextOne ? nextOne.to_cylinder : this.data.initial_head,
           stepDistance: nextOne ? nextOne.distance : 0,
           cumulativeDistance: 0,
-          statusLabel: 'Ready at Start',
+          statusLabel: 'Ready at Initial Head (' + this.data.initial_head + ')',
           activeStepObj: null,
         };
       }
@@ -259,7 +259,9 @@
         stepDistance: finishedStep.distance,
         cumulativeDistance: finishedStep.cumulative_distance,
         statusLabel:
-          this.completedSteps >= totalSteps ? 'Completed (' + finishedStep.action_label + ')' : finishedStep.action_label,
+          this.completedSteps >= totalSteps
+            ? 'Completed (' + finishedStep.action_label + ' ' + finishedStep.to_cylinder + ')'
+            : finishedStep.action_label + ' (Cylinder ' + finishedStep.to_cylinder + ')',
         activeStepObj: finishedStep,
       };
     }
@@ -330,16 +332,16 @@
       const maxCyl = Math.max(0, sim.max_cylinder);
 
       const svgWidth = 820;
-      const plotLeft = 64;
-      const plotRight = svgWidth - 42;
+      const plotLeft = 58;
+      const plotRight = svgWidth - 36;
       const plotWidth = plotRight - plotLeft;
 
-      const trackY = 42;
-      const plotTop = 112;
-      const rowSpacing = totalSteps > 28 ? 22 : totalSteps > 14 ? 26 : 32;
-      const plotHeight = Math.max(190, Math.max(1, totalSteps) * rowSpacing);
+      const trackY = 38;
+      const plotTop = 102;
+      const rowSpacing = totalSteps > 28 ? 22 : totalSteps > 14 ? 26 : 34;
+      const plotHeight = Math.max(200, Math.max(1, totalSteps) * rowSpacing);
       const plotBottom = plotTop + plotHeight;
-      const svgHeight = plotBottom + 42;
+      const svgHeight = plotBottom + 40;
 
       this.svg.setAttribute('viewBox', '0 0 ' + svgWidth + ' ' + svgHeight);
 
@@ -384,10 +386,10 @@
       // --- 1. Top Physical Cylinder Track Strip ---
       const stripLabel = createSvgEl('text', {
         x: plotLeft,
-        y: 18,
+        y: 16,
         fill: 'var(--viz-axis-text)',
-        'font-size': 11,
-        'font-weight': 500,
+        'font-size': 10.5,
+        'font-weight': 600,
       });
       stripLabel.textContent = 'Live Cylinder Track (0 – ' + maxCyl + ')';
       this.svg.appendChild(stripLabel);
@@ -398,8 +400,8 @@
         width: plotWidth,
         height: 10,
         rx: 5,
-        fill: 'var(--surface)',
-        stroke: 'var(--border)',
+        fill: 'var(--bg-secondary)',
+        stroke: 'var(--border-strong)',
         'stroke-width': 1,
       });
       this.svg.appendChild(trackBar);
@@ -409,7 +411,7 @@
         const pin = createSvgEl('circle', {
           cx: xForCyl(reqCyl),
           cy: trackY,
-          r: 4.2,
+          r: 4,
           fill: isDone ? 'var(--success)' : 'var(--viz-node-bg)',
           stroke: isDone ? 'var(--success)' : 'var(--text-muted)',
           'stroke-width': 1.6,
@@ -417,21 +419,21 @@
         this.svg.appendChild(pin);
       }, this);
 
-      // Champagne Read/Write Head Carriage
+      // Active Read/Write Head Carriage
       const trackHead = createSvgEl('rect', {
         x: headX - 6,
         y: trackY - 10,
         width: 12,
         height: 20,
-        rx: 3,
-        fill: 'var(--highlight)',
+        rx: 3.5,
+        fill: 'var(--accent)',
         stroke: 'var(--viz-node-bg)',
-        'stroke-width': 1.5,
+        'stroke-width': 1.6,
       });
       this.svg.appendChild(trackHead);
 
-      // --- 2. Cylinder Axis & Smart Non-Overlapping Ticks ---
-      const axisLine = createSvgEl('line', {
+      // --- 2. Cylinder Axis & Smart Non-Overlapping Vertical Grid Lines ---
+      const axisLineTop = createSvgEl('line', {
         x1: plotLeft,
         y1: plotTop - 16,
         x2: plotRight,
@@ -439,7 +441,17 @@
         stroke: 'var(--viz-grid-major)',
         'stroke-width': 1.2,
       });
-      this.svg.appendChild(axisLine);
+      this.svg.appendChild(axisLineTop);
+
+      const axisLineBot = createSvgEl('line', {
+        x1: plotLeft,
+        y1: plotBottom,
+        x2: plotRight,
+        y2: plotBottom,
+        stroke: 'var(--viz-grid-major)',
+        'stroke-width': 1.2,
+      });
+      this.svg.appendChild(axisLineBot);
 
       const mandatoryCyls = [0, maxCyl, sim.initial_head];
       const quarterCyls =
@@ -471,21 +483,34 @@
         });
         this.svg.appendChild(vGrid);
 
-        const lbl = createSvgEl('text', {
+        // Top & Bottom axis cylinder labels
+        const lblTop = createSvgEl('text', {
           x: x,
-          y: plotTop - 23,
+          y: plotTop - 22,
           fill: cyl === sim.initial_head ? 'var(--accent-soft)' : 'var(--viz-axis-text)',
-          'font-size': 11,
+          'font-size': 10.5,
           'font-family': 'var(--font-mono)',
-          'font-weight': cyl === sim.initial_head ? 600 : 500,
+          'font-weight': cyl === sim.initial_head ? 700 : 500,
           'text-anchor': 'middle',
         });
-        lbl.textContent = String(cyl);
-        this.svg.appendChild(lbl);
+        lblTop.textContent = String(cyl);
+        this.svg.appendChild(lblTop);
+
+        const lblBot = createSvgEl('text', {
+          x: x,
+          y: plotBottom + 18,
+          fill: cyl === sim.initial_head ? 'var(--accent-soft)' : 'var(--viz-axis-text)',
+          'font-size': 10.5,
+          'font-family': 'var(--font-mono)',
+          'font-weight': cyl === sim.initial_head ? 700 : 500,
+          'text-anchor': 'middle',
+        });
+        lblBot.textContent = String(cyl);
+        this.svg.appendChild(lblBot);
       }.bind(this);
 
       mandatoryCyls.forEach(function (c) {
-        addTickIfClear(c, true, 22);
+        addTickIfClear(c, true, 24);
       });
       requestCyls.forEach(function (c) {
         addTickIfClear(c, false, 28);
@@ -511,9 +536,9 @@
         if (s === 0 || s === totalSteps || s % yLabelStride === 0) {
           const stepTxt = createSvgEl('text', {
             x: plotLeft - 10,
-            y: y + 4,
+            y: y + 3.5,
             fill: 'var(--viz-axis-text)',
-            'font-size': 10.5,
+            'font-size': 10,
             'font-family': 'var(--font-mono)',
             'text-anchor': 'end',
           });
@@ -537,7 +562,7 @@
           y2: y2,
           stroke: 'var(--viz-path-future)',
           'stroke-width': 1.7,
-          'stroke-dasharray': step.step_type === 'service' ? '2 3' : '5 4',
+          'stroke-dasharray': step.step_type === 'service' ? '3 3' : '5 4',
         });
         this.svg.appendChild(ghost);
       }, this);
@@ -559,12 +584,12 @@
         const dx = x2 - x1;
         const dy = y2 - y1;
         const len = Math.hypot(dx, dy);
-        if (len < 18) return;
+        if (len < 20) return;
         const mx = x1 + dx * 0.56;
         const my = y1 + dy * 0.56;
         const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
         const arrow = createSvgEl('polygon', {
-          points: '-5,-3.5 5,0 -5,3.5',
+          points: '-4.5,-3 5,0 -4.5,3',
           fill: color,
           transform: 'translate(' + mx + ',' + my + ') rotate(' + angle + ')',
         });
@@ -587,7 +612,7 @@
             x2: x2,
             y2: y2,
             stroke: 'var(--accent-tint-strong)',
-            'stroke-width': 7.5,
+            'stroke-width': 7,
             'stroke-linecap': 'round',
           });
           this.svg.appendChild(halo);
@@ -599,7 +624,7 @@
           x2: x2,
           y2: y2,
           stroke: color,
-          'stroke-width': isCurrentSelected ? 3.2 : 2.45,
+          'stroke-width': isCurrentSelected ? 3 : 2.35,
           'stroke-linecap': 'round',
         });
         const dash = dashForType(step.step_type);
@@ -620,7 +645,7 @@
           x2: headX,
           y2: headY,
           stroke: 'var(--accent-tint-strong)',
-          'stroke-width': 7.5,
+          'stroke-width': 7,
           'stroke-linecap': 'round',
         });
         this.svg.appendChild(activeHalo);
@@ -631,7 +656,7 @@
           x2: headX,
           y2: headY,
           stroke: color,
-          'stroke-width': 3.3,
+          'stroke-width': 3,
           'stroke-linecap': 'round',
         });
         const dash = dashForType(active.step_type);
@@ -642,7 +667,6 @@
       // --- 6. Vertex Markers & Interactive Tooltips ---
       const self = this;
 
-      // Initial Head Node (Soft Lavender)
       const startX = xForCyl(sim.initial_head);
       const startY = yForStep(0);
       const startGroup = createSvgEl('g', { style: 'cursor:pointer' });
@@ -650,10 +674,10 @@
         createSvgEl('circle', {
           cx: startX,
           cy: startY,
-          r: 7.2,
-          fill: 'var(--accent-tint-strong)',
-          stroke: 'var(--accent-soft)',
-          'stroke-width': 1.8,
+          r: 7,
+          fill: 'var(--neutral-tint)',
+          stroke: 'var(--text-muted)',
+          'stroke-width': 1.6,
         })
       );
       startGroup.appendChild(
@@ -661,7 +685,7 @@
           cx: startX,
           cy: startY,
           r: 3.5,
-          fill: 'var(--accent-soft)',
+          fill: 'var(--text-muted)',
         })
       );
       startGroup.addEventListener('mousemove', function (e) {
@@ -681,7 +705,6 @@
       });
       this.svg.appendChild(startGroup);
 
-      // Step Destination Nodes (1..N)
       steps.forEach(function (step, idx) {
         const stepNum = idx + 1;
         const cx = xForCyl(step.to_cylinder);
@@ -692,7 +715,7 @@
 
         if (!step.services_request) {
           const dColor = step.step_type === 'boundary' ? 'var(--warning)' : 'var(--info)';
-          const size = 5.6;
+          const size = 5.4;
           const pts = [
             cx + ',' + (cy - size),
             cx + size + ',' + cy,
@@ -704,7 +727,7 @@
               points: pts,
               fill: isReached ? dColor : 'var(--viz-node-bg)',
               stroke: dColor,
-              'stroke-width': 2,
+              'stroke-width': 1.9,
             })
           );
         } else {
@@ -712,10 +735,10 @@
             createSvgEl('circle', {
               cx: cx,
               cy: cy,
-              r: isReached ? 5.2 : 4.4,
+              r: isReached ? 5.1 : 4.2,
               fill: isReached ? 'var(--success)' : 'var(--viz-node-bg)',
-              stroke: isReached ? 'var(--success)' : 'var(--text-muted)',
-              'stroke-width': 1.9,
+              stroke: isReached ? 'var(--viz-node-bg)' : 'var(--text-muted)',
+              'stroke-width': 1.8,
             })
           );
         }
@@ -725,9 +748,10 @@
           const anchor = cx > svgWidth - 95 ? 'end' : 'start';
           const nodeLbl = createSvgEl('text', {
             x: cx + labelOffset,
-            y: cy + 4,
+            y: cy + 3.5,
             fill: isReached ? 'var(--text-primary)' : 'var(--text-muted)',
             'font-size': 10.5,
+            'font-weight': 600,
             'font-family': 'var(--font-mono)',
             'text-anchor': anchor,
           });
@@ -755,15 +779,15 @@
         self.svg.appendChild(g);
       });
 
-      // --- 7. Active Disk Head Indicator Puck (Champagne Highlight) ---
+      // --- 7. Active Disk Head Indicator Ring ---
       const headGroup = createSvgEl('g', { 'pointer-events': 'none' });
       headGroup.appendChild(
         createSvgEl('circle', {
           cx: headX,
           cy: headY,
-          r: 10,
-          fill: 'var(--highlight-tint)',
-          stroke: 'var(--highlight)',
+          r: 10.5,
+          fill: 'var(--accent-tint-strong)',
+          stroke: 'var(--accent)',
           'stroke-width': 1.6,
         })
       );
@@ -771,8 +795,8 @@
         createSvgEl('circle', {
           cx: headX,
           cy: headY,
-          r: 4.6,
-          fill: 'var(--highlight)',
+          r: 4.5,
+          fill: 'var(--accent)',
         })
       );
       this.svg.appendChild(headGroup);

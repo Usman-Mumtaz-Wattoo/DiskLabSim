@@ -107,7 +107,10 @@
     const algoMap = parseEmbeddedJson('algorithm-metadata-json', {});
 
     const diskInput = document.getElementById('sim-disk-size');
+    const diskSlider = document.getElementById('sim-disk-slider');
+    const diskSizeMeta = document.getElementById('disk-size-meta');
     const headInput = document.getElementById('sim-head-pos');
+    const headSlider = document.getElementById('sim-head-slider');
     const requestsInput = document.getElementById('sim-requests');
     const directionInput = document.getElementById('sim-direction');
     const algoInput = document.getElementById('sim-algorithm');
@@ -125,6 +128,7 @@
     const randDiskInput = document.getElementById('rand-disk-size');
     const randCountInput = document.getElementById('rand-count');
     const generateRandomBtn = document.getElementById('btn-generate-random');
+    const clearRequestsBtn = document.getElementById('btn-clear-requests');
 
     const runBtn = document.getElementById('btn-run-sim');
     const resetBtn = document.getElementById('btn-reset-sim');
@@ -152,6 +156,8 @@
 
     const stepsTbody = document.getElementById('sim-steps-tbody');
     const notesList = document.getElementById('sim-notes-list');
+    const actionReasoningEl = document.getElementById('sim-action-reasoning');
+    const execTimeEl = document.getElementById('metric-exec-time');
 
     let lastPayload = null;
     let currentSimulation = null;
@@ -187,7 +193,24 @@
       if (Number.isInteger(ds) && ds >= 1) {
         const maxCyl = ds - 1;
         rangeIndicator.textContent = '0 – ' + maxCyl;
-        headRangeHelper.textContent = 'Valid range: 0 to ' + maxCyl + '.';
+        headRangeHelper.textContent = 'Valid: 0–' + maxCyl;
+        if (diskSizeMeta) {
+          diskSizeMeta.textContent = ds + ' (0–' + maxCyl + ')';
+        }
+        if (diskSlider && ds <= 1000 && ds >= 10) {
+          diskSlider.value = String(ds);
+        }
+        if (headSlider) {
+          headSlider.max = String(maxCyl);
+          const hd = Number.parseInt(headInput.value, 10);
+          if (Number.isInteger(hd)) {
+            headSlider.value = String(Math.max(0, Math.min(maxCyl, hd)));
+          }
+        }
+        const rightBtnSpan = document.querySelector('[data-direction="right"] span');
+        if (rightBtnSpan) {
+          rightBtnSpan.textContent = 'Right (' + maxCyl + ')';
+        }
       }
 
       const raw = requestsInput.value.trim();
@@ -233,7 +256,7 @@
     }
 
     function handleVizStateChange(state) {
-      telStep.textContent = state.currentStep + ' / ' + state.totalSteps;
+      telStep.textContent = 'Step ' + state.currentStep + ' / ' + state.totalSteps;
       telCurrent.textContent = state.liveCylinder !== null ? String(state.liveCylinder) : '--';
       telDest.textContent = state.destinationCylinder !== null ? String(state.destinationCylinder) : '--';
       telStepDist.textContent = state.stepDistance + ' cyl';
@@ -262,6 +285,14 @@
         const rowStep = Number(row.getAttribute('data-step'));
         row.classList.toggle('is-active-step', rowStep === state.currentStep);
       });
+
+      if (actionReasoningEl && currentSimulation) {
+        if (state.activeStepObj && state.activeStepObj.reason) {
+          actionReasoningEl.textContent = state.activeStepObj.reason;
+        } else if (currentSimulation.explanatory_messages && currentSimulation.explanatory_messages.length) {
+          actionReasoningEl.textContent = currentSimulation.explanatory_messages.join(' ');
+        }
+      }
     }
 
     function badgeClassForStep(stepType) {
@@ -270,19 +301,27 @@
       return 'badge badge-service';
     }
 
-    function renderSimulationResult(sim) {
+    function statusShortLabel(step, isLast) {
+      if (step.step_type === 'boundary') return 'Boundary';
+      if (step.step_type === 'wrap') return 'Wrap';
+      return isLast ? 'Completed' : 'Serviced';
+    }
+
+    function renderSimulationResult(sim, elapsedMs) {
       currentSimulation = sim;
-      document.getElementById('metric-total-movement').textContent = String(sim.total_head_movement);
-      document.getElementById('metric-avg-movement').textContent = Number(
-        sim.average_head_movement
-      ).toFixed(2);
+      document.getElementById('metric-total-movement').textContent = sim.total_head_movement + ' cyl';
+      document.getElementById('metric-avg-movement').textContent =
+        Number(sim.average_head_movement).toFixed(2) + ' cyl';
       document.getElementById('metric-total-requests').textContent = String(sim.number_of_requests);
       document.getElementById('metric-serviced-requests').textContent = String(sim.requests_serviced);
       document.getElementById('metric-initial-head').textContent = String(sim.initial_head);
       document.getElementById('metric-final-head').textContent = String(sim.final_head);
+      if (execTimeEl && typeof elapsedMs === 'number') {
+        execTimeEl.textContent = elapsedMs.toFixed(1) + ' ms';
+      }
 
       document.getElementById('viz-card-heading').textContent =
-        sim.algorithm + ' Disk-Head Trajectory (' + sim.algorithm_full_name + ')';
+        'Disk Head Trajectory — ' + sim.algorithm + ' (' + sim.algorithm_full_name + ')';
       document.getElementById('viz-algo-pill').textContent =
         sim.algorithm + ' · ' + sim.direction.toUpperCase();
 
@@ -305,10 +344,10 @@
       });
       if (hasExtraPhysicalMoves) {
         pathDiffBadge.className = 'badge badge-boundary';
-        pathDiffBadge.textContent = 'Includes boundary / wrap moves';
+        pathDiffBadge.textContent = 'Includes boundary / wrap';
       } else {
         pathDiffBadge.className = 'badge badge-violet';
-        pathDiffBadge.textContent = 'Direct request seeks';
+        pathDiffBadge.textContent = 'Direct seeks';
       }
 
       while (notesList.firstChild) {
@@ -336,10 +375,12 @@
         emptyRow.appendChild(td);
         stepsTbody.appendChild(emptyRow);
       } else {
-        sim.steps.forEach(function (step) {
+        sim.steps.forEach(function (step, idx) {
+          const isLast = idx === sim.steps.length - 1;
           const tr = document.createElement('tr');
           tr.setAttribute('data-step', String(step.step));
           tr.setAttribute('tabindex', '0');
+          tr.title = step.reason;
 
           const tdStep = document.createElement('td');
           tdStep.className = 'mono';
@@ -364,13 +405,8 @@
           const tdAction = document.createElement('td');
           const badge = document.createElement('span');
           badge.className = badgeClassForStep(step.step_type);
-          badge.textContent = step.action_label;
-          const reasonSpan = document.createElement('span');
-          reasonSpan.className = 'step-reason';
-          reasonSpan.textContent = step.reason;
-
+          badge.textContent = statusShortLabel(step, isLast);
           tdAction.appendChild(badge);
-          tdAction.appendChild(reasonSpan);
 
           tr.appendChild(tdStep);
           tr.appendChild(tdFrom);
@@ -414,6 +450,7 @@
 
       runBtn.disabled = true;
       resultsRegion.classList.add('is-loading');
+      const t0 = performance.now();
 
       try {
         const res = await fetch('/api/simulate', {
@@ -422,12 +459,13 @@
           body: JSON.stringify(check.payload),
         });
         const data = await res.json();
+        const elapsed = performance.now() - t0;
         if (!res.ok || data.status === 'error') {
           showAlert(data.error || 'Simulation request failed.', 'error');
           return;
         }
         lastPayload = check.payload;
-        renderSimulationResult(data);
+        renderSimulationResult(data, elapsed);
         if (autoPlayAfterLoad && data.steps && data.steps.length > 0) {
           visualizer.restart();
           visualizer.play();
@@ -446,7 +484,35 @@
       }
       updateHelperIndicators();
     });
+
+    if (diskSlider) {
+      diskSlider.addEventListener('input', function () {
+        diskInput.value = diskSlider.value;
+        if (randDiskInput) randDiskInput.value = diskSlider.value;
+        const maxCyl = Math.max(0, Number.parseInt(diskSlider.value, 10) - 1);
+        if (Number.parseInt(headInput.value, 10) > maxCyl) {
+          headInput.value = String(maxCyl);
+        }
+        updateHelperIndicators();
+      });
+    }
+
+    headInput.addEventListener('input', updateHelperIndicators);
+
+    if (headSlider) {
+      headSlider.addEventListener('input', function () {
+        headInput.value = headSlider.value;
+      });
+    }
+
     requestsInput.addEventListener('input', updateHelperIndicators);
+
+    if (clearRequestsBtn) {
+      clearRequestsBtn.addEventListener('click', function () {
+        requestsInput.value = '';
+        updateHelperIndicators();
+      });
+    }
 
     document.querySelectorAll('[data-direction]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -457,6 +523,7 @@
     document.querySelectorAll('[data-algorithm]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         selectAlgorithmUI(btn.getAttribute('data-algorithm'));
+        executeSimulation(false);
       });
     });
 
@@ -516,14 +583,7 @@
         diskInput.value = String(data.disk_size);
         requestsInput.value = data.requests_str;
         updateHelperIndicators();
-        showAlert(
-          'Generated ' +
-            data.count +
-            ' random cylinder requests in range 0–' +
-            (data.disk_size - 1) +
-            '. Click Run Simulation to execute.',
-          'info'
-        );
+        executeSimulation(false);
       } catch (_err) {
         const arr = [];
         for (let i = 0; i < cnt; i += 1) {

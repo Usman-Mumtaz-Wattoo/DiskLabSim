@@ -2,12 +2,11 @@
  * DiskLab — Algorithm Comparison Dashboard Controller.
  *
  * Renders:
- * 1. Best / Highest / Spread KPI highlights
- * 2. Four interactive algorithm result cards
- * 3. Violet & Champagne bar chart (Chart.js with automatic native SVG fallback)
- * 4. Performance ranking table
- * 5. Workload behavior & OS fairness trade-off analysis
- * 6. Individual algorithm trajectory inspector
+ * 1. Interactive queue chips & randomize/clear controls
+ * 2. Benchmark Results highlight cards & compact performance ranking table
+ * 3. Ranked Horizontal Bar Chart (Chart.js with native SVG horizontal bar fallback)
+ * 4. Live Trajectory Comparison & Inspection widget (DiskVisualizer)
+ * 5. Workload Behavior & OS Scheduling Trade-Off Analysis
  */
 
 (function () {
@@ -99,14 +98,18 @@
     const reqInput = document.getElementById('cmp-requests');
     const dirSelect = document.getElementById('cmp-direction');
     const compareBtn = document.getElementById('btn-run-compare');
+    const rangeHint = document.getElementById('cmp-range-hint');
+    const chipsContainer = document.getElementById('cmp-queue-chips');
+    const reqCountTag = document.getElementById('cmp-req-count-tag');
 
+    const randomBtn = document.getElementById('btn-cmp-random');
+    const clearBtn = document.getElementById('btn-cmp-clear');
     const exampleSelect = document.getElementById('cmp-example-select');
     const loadPresetBtn = document.getElementById('btn-cmp-load-example');
 
     const alertBox = document.getElementById('cmp-alert');
     const alertText = document.getElementById('cmp-alert-text');
 
-    const algoCardsGrid = document.getElementById('cmp-algo-cards-grid');
     const chartCanvas = document.getElementById('comparison-chart-canvas');
     const chartFallback = document.getElementById('comparison-chart-fallback');
     const rankingTbody = document.getElementById('cmp-ranking-tbody');
@@ -114,7 +117,7 @@
 
     let chartInstance = null;
     let latestComparison = null;
-    let selectedInspectAlgo = 'FCFS';
+    let selectedInspectAlgo = 'SSTF';
 
     const inspectorViz = new window.DiskLabViz.DiskVisualizer(
       document.getElementById('cmp-viz-svg'),
@@ -131,65 +134,56 @@
       alertText.textContent = '';
     }
 
-    function renderAlgorithmCards(data) {
-      if (!algoCardsGrid) return;
-      while (algoCardsGrid.firstChild) {
-        algoCardsGrid.removeChild(algoCardsGrid.firstChild);
+    function syncQueueChipsAndHints() {
+      const ds = Number.parseInt(diskInput.value, 10);
+      if (rangeHint && Number.isInteger(ds) && ds >= 1) {
+        rangeHint.textContent = '0–' + (ds - 1);
       }
 
-      const rankByAlgo = {};
-      (data.ranking || []).forEach(function (r) {
-        rankByAlgo[r.algorithm] = r;
-      });
-      const lowestVal = data.lowest_movement.total_head_movement;
+      const raw = String(reqInput.value || '').trim();
+      const tokens = raw
+        ? raw
+            .split(',')
+            .map(function (s) {
+              return s.trim();
+            })
+            .filter(function (s) {
+              return s.length > 0;
+            })
+        : [];
 
-      (data.results || []).forEach(function (sim) {
-        const rankInfo = rankByAlgo[sim.algorithm];
-        const isBest = sim.total_head_movement === lowestVal;
+      if (reqCountTag) {
+        reqCountTag.textContent = tokens.length + (tokens.length === 1 ? ' item' : ' items');
+      }
 
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'cmp-algo-mini-card' + (isBest ? ' is-best' : '');
-        card.setAttribute('data-mini-algo', sim.algorithm);
-
-        const topRow = document.createElement('div');
-        topRow.className = 'cmp-mini-top';
-
-        const codeSpan = document.createElement('span');
-        codeSpan.className = 'cmp-mini-code';
-        codeSpan.textContent = sim.algorithm;
-
-        const rankBadge = document.createElement('span');
-        rankBadge.className = isBest ? 'badge badge-champagne' : 'badge badge-violet';
-        rankBadge.textContent = rankInfo ? '#' + rankInfo.rank : '';
-
-        topRow.appendChild(codeSpan);
-        topRow.appendChild(rankBadge);
-
-        const totalDiv = document.createElement('div');
-        totalDiv.className = 'cmp-mini-total';
-        totalDiv.textContent = sim.total_head_movement + ' cyl';
-
-        const avgDiv = document.createElement('div');
-        avgDiv.className = 'cmp-mini-avg';
-        avgDiv.textContent = 'Avg ' + Number(sim.average_head_movement).toFixed(2) + ' / req';
-
-        card.appendChild(topRow);
-        card.appendChild(totalDiv);
-        card.appendChild(avgDiv);
-
-        card.addEventListener('click', function () {
-          selectInspectorAlgorithm(sim.algorithm);
-          document
-            .getElementById('cmp-inspector-section')
-            .scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (chipsContainer) {
+        while (chipsContainer.firstChild) {
+          chipsContainer.removeChild(chipsContainer.firstChild);
+        }
+        const previewSlice = tokens.slice(0, 14);
+        previewSlice.forEach(function (tok) {
+          const span = document.createElement('span');
+          span.className = 'queue-chip';
+          span.textContent = tok;
+          chipsContainer.appendChild(span);
         });
-
-        algoCardsGrid.appendChild(card);
-      });
+        if (tokens.length > 14) {
+          const more = document.createElement('span');
+          more.className = 'queue-chip';
+          more.textContent = '+' + (tokens.length - 14) + ' more';
+          chipsContainer.appendChild(more);
+        }
+      }
     }
 
-    function renderFallbackSvgChart(results, lowestVal) {
+    function barColorForRank(rank, isWorst) {
+      if (rank === 1) return '#D97706'; // Amber #1 Best
+      if (rank === 2) return '#5B4FE9'; // Indigo #2
+      if (rank === 3 && !isWorst) return '#06B6D4'; // Cyan #3
+      return '#4F46E5'; // Royal Indigo #4
+    }
+
+    function renderFallbackHorizontalSvgChart(ranking, highestVal) {
       chartCanvas.style.display = 'none';
       chartFallback.hidden = false;
       while (chartFallback.firstChild) {
@@ -197,135 +191,148 @@
       }
 
       const svg = document.createElementNS(SVG_NS, 'svg');
-      svg.setAttribute('viewBox', '0 0 540 270');
+      svg.setAttribute('viewBox', '0 0 520 310');
       svg.setAttribute('class', 'preview-svg');
       svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', 'Bar chart of total head movement per algorithm');
+      svg.setAttribute('aria-label', 'Horizontal bar chart of total head movement by algorithm');
 
-      const left = 52;
-      const right = 520;
-      const top = 28;
-      const bottom = 232;
+      const left = 72;
+      const right = 432;
+      const top = 20;
+      const bottom = 266;
       const width = right - left;
       const height = bottom - top;
-
-      const maxMovement = Math.max(
-        1,
-        ...results.map(function (r) {
-          return r.total_head_movement;
-        })
-      );
+      const maxMovement = Math.max(1, highestVal);
 
       [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
-        const y = bottom - t * height;
-        const line = document.createElementNS(SVG_NS, 'line');
-        line.setAttribute('x1', String(left));
-        line.setAttribute('y1', String(y));
-        line.setAttribute('x2', String(right));
-        line.setAttribute('y2', String(y));
-        line.setAttribute('stroke', t === 0 ? 'var(--viz-grid-major)' : 'var(--viz-grid)');
-        line.setAttribute('stroke-width', '1');
-        svg.appendChild(line);
+        const x = left + t * width;
+        const gridLine = document.createElementNS(SVG_NS, 'line');
+        gridLine.setAttribute('x1', String(x));
+        gridLine.setAttribute('y1', String(top));
+        gridLine.setAttribute('x2', String(x));
+        gridLine.setAttribute('y2', String(bottom));
+        gridLine.setAttribute('stroke', t === 0 ? 'var(--viz-grid-major)' : 'var(--viz-grid)');
+        gridLine.setAttribute('stroke-width', '1');
+        svg.appendChild(gridLine);
 
-        const lbl = document.createElementNS(SVG_NS, 'text');
-        lbl.setAttribute('x', String(left - 8));
-        lbl.setAttribute('y', String(y + 4));
-        lbl.setAttribute('fill', 'var(--viz-axis-text)');
-        lbl.setAttribute('font-size', '10.5');
-        lbl.setAttribute('font-family', 'var(--font-mono)');
-        lbl.setAttribute('text-anchor', 'end');
-        lbl.textContent = String(Math.round(t * maxMovement));
-        svg.appendChild(lbl);
+        const xLbl = document.createElementNS(SVG_NS, 'text');
+        xLbl.setAttribute('x', String(x));
+        xLbl.setAttribute('y', String(bottom + 18));
+        xLbl.setAttribute('fill', 'var(--viz-axis-text)');
+        xLbl.setAttribute('font-size', '10.5');
+        xLbl.setAttribute('font-family', 'var(--font-mono)');
+        xLbl.setAttribute('text-anchor', 'middle');
+        xLbl.textContent = String(Math.round(t * maxMovement));
+        svg.appendChild(xLbl);
       });
 
-      const slotWidth = width / results.length;
-      const barWidth = Math.min(44, slotWidth * 0.58);
+      const slotH = height / Math.max(1, ranking.length);
+      const barH = Math.min(40, slotH * 0.58);
 
-      results.forEach(function (item, idx) {
-        const val = item.total_head_movement;
-        const barHeight = maxMovement === 0 ? 2 : Math.max(3, (val / maxMovement) * height);
-        const cx = left + slotWidth * (idx + 0.5);
-        const bx = cx - barWidth / 2;
-        const by = bottom - barHeight;
-        const isLowest = val === lowestVal;
+      ranking.forEach(function (row, idx) {
+        const val = row.total_head_movement;
+        const bw = maxMovement === 0 ? 4 : Math.max(4, (val / maxMovement) * width);
+        const cy = top + slotH * (idx + 0.5);
+        const by = cy - barH / 2;
+        const fillCol = barColorForRank(row.rank, val === highestVal);
+
+        const yLbl = document.createElementNS(SVG_NS, 'text');
+        yLbl.setAttribute('x', String(left - 10));
+        yLbl.setAttribute('y', String(cy + 4));
+        yLbl.setAttribute('fill', 'var(--text-primary)');
+        yLbl.setAttribute('font-size', '11');
+        yLbl.setAttribute('font-weight', '600');
+        yLbl.setAttribute('font-family', 'var(--font-mono)');
+        yLbl.setAttribute('text-anchor', 'end');
+        yLbl.textContent = row.algorithm;
+        svg.appendChild(yLbl);
 
         const rect = document.createElementNS(SVG_NS, 'rect');
-        rect.setAttribute('x', String(bx));
+        rect.setAttribute('x', String(left));
         rect.setAttribute('y', String(by));
-        rect.setAttribute('width', String(barWidth));
-        rect.setAttribute('height', String(barHeight));
+        rect.setAttribute('width', String(bw));
+        rect.setAttribute('height', String(barH));
         rect.setAttribute('rx', '6');
-        rect.setAttribute('fill', isLowest ? 'var(--highlight)' : 'var(--accent)');
+        rect.setAttribute('fill', fillCol);
         rect.style.cursor = 'pointer';
         rect.addEventListener('click', function () {
-          selectInspectorAlgorithm(item.algorithm);
+          selectInspectorAlgorithm(row.algorithm);
         });
         svg.appendChild(rect);
 
         const valTxt = document.createElementNS(SVG_NS, 'text');
-        valTxt.setAttribute('x', String(cx));
-        valTxt.setAttribute('y', String(by - 7));
-        valTxt.setAttribute('fill', isLowest ? 'var(--highlight)' : 'var(--text-primary)');
+        valTxt.setAttribute('x', String(left + bw + 8));
+        valTxt.setAttribute('y', String(cy + 4));
+        valTxt.setAttribute('fill', 'var(--text-primary)');
         valTxt.setAttribute('font-size', '11');
+        valTxt.setAttribute('font-weight', '700');
         valTxt.setAttribute('font-family', 'var(--font-mono)');
-        valTxt.setAttribute('font-weight', '600');
-        valTxt.setAttribute('text-anchor', 'middle');
-        valTxt.textContent = String(val);
+        valTxt.textContent = val + ' cyl (#' + row.rank + (row.rank === 1 ? ' Best' : '') + ')';
         svg.appendChild(valTxt);
-
-        const algoTxt = document.createElementNS(SVG_NS, 'text');
-        algoTxt.setAttribute('x', String(cx));
-        algoTxt.setAttribute('y', String(bottom + 20));
-        algoTxt.setAttribute('fill', 'var(--viz-axis-text)');
-        algoTxt.setAttribute('font-size', '11.5');
-        algoTxt.setAttribute('font-family', 'var(--font-mono)');
-        algoTxt.setAttribute('font-weight', '600');
-        algoTxt.setAttribute('text-anchor', 'middle');
-        algoTxt.textContent = item.algorithm;
-        svg.appendChild(algoTxt);
       });
 
       chartFallback.appendChild(svg);
     }
 
     function renderBarChart(data) {
-      const results = data.results || [];
-      const lowestVal = data.lowest_movement.total_head_movement;
+      const ranking = data.ranking || [];
+      const highestVal = data.highest_movement.total_head_movement;
 
       if (typeof window.Chart === 'undefined') {
-        renderFallbackSvgChart(results, lowestVal);
+        renderFallbackHorizontalSvgChart(ranking, highestVal);
         return;
       }
 
       chartFallback.hidden = true;
       chartCanvas.style.display = 'block';
 
-      const styles = getComputedStyle(document.documentElement);
-      const axisColor = styles.getPropertyValue('--viz-axis-text').trim() || '#A09CAF';
-      const gridColor = styles.getPropertyValue('--viz-grid').trim() || 'rgba(160,156,175,0.09)';
-      const champagne = styles.getPropertyValue('--highlight').trim() || '#D8C49A';
-      const violet = styles.getPropertyValue('--accent').trim() || '#9B7BFF';
-      const softViolet = styles.getPropertyValue('--accent-soft').trim() || '#B9A5FF';
-      const tooltipBg = styles.getPropertyValue('--surface-elevated').trim() || '#1B1B2A';
-      const tooltipBorder = styles.getPropertyValue('--border').trim() || '#29283A';
-      const textPrimary = styles.getPropertyValue('--text-primary').trim() || '#F4F2FA';
+      const mainEl = document.getElementById('main-content') || document.documentElement;
+      const styles = getComputedStyle(mainEl);
+      const axisColor = styles.getPropertyValue('--viz-axis-text').trim() || '#475569';
+      const gridColor = styles.getPropertyValue('--viz-grid').trim() || 'rgba(15,23,42,0.07)';
+      const textPrimary = styles.getPropertyValue('--text-primary').trim() || '#0F172A';
+      const textMuted = styles.getPropertyValue('--text-muted').trim() || '#64748B';
+      const bestTextCol = styles.getPropertyValue('--kpi-best-text').trim() || '#B45309';
+      const tooltipBg = styles.getPropertyValue('--surface-elevated').trim() || '#FFFFFF';
+      const tooltipBorder = styles.getPropertyValue('--border-strong').trim() || '#CBD5E1';
 
-      const labels = results.map(function (r) {
+      const labels = ranking.map(function (r) {
         return r.algorithm;
       });
-      const values = results.map(function (r) {
+      const values = ranking.map(function (r) {
         return r.total_head_movement;
       });
-      const bgColors = values.map(function (v) {
-        return v === lowestVal ? champagne : violet;
-      });
-      const hoverColors = values.map(function (v) {
-        return v === lowestVal ? champagne : softViolet;
+      const bgColors = ranking.map(function (r) {
+        return barColorForRank(r.rank, r.total_head_movement === highestVal);
       });
 
       if (chartInstance) {
         chartInstance.destroy();
       }
+
+      const valueLabelsPlugin = {
+        id: 'disklabBarValueLabels',
+        afterDatasetsDraw: function (chart) {
+          const ctx = chart.ctx;
+          const meta = chart.getDatasetMeta(0);
+          ctx.save();
+          ctx.textBaseline = 'middle';
+          meta.data.forEach(function (bar, i) {
+            const row = ranking[i];
+            if (!row) return;
+            const xPos = bar.x + 8;
+            const yPos = bar.y;
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            ctx.fillStyle = textPrimary;
+            ctx.fillText(row.total_head_movement + ' cyl', xPos, yPos - 6);
+            ctx.font = '500 10.5px Inter, sans-serif';
+            ctx.fillStyle = row.rank === 1 ? bestTextCol : textMuted;
+            const tag = row.rank === 1 ? '#1 Best' : '#' + row.rank + (row.total_head_movement === highestVal ? ' Worst' : '');
+            ctx.fillText(tag, xPos, yPos + 8);
+          });
+          ctx.restore();
+        },
+      };
 
       chartInstance = new window.Chart(chartCanvas.getContext('2d'), {
         type: 'bar',
@@ -336,20 +343,24 @@
               label: 'Total Head Movement (Cylinders)',
               data: values,
               backgroundColor: bgColors,
-              hoverBackgroundColor: hoverColors,
               borderRadius: 6,
-              maxBarThickness: 46,
+              barThickness: 36,
             },
           ],
         },
+        plugins: [valueLabelsPlugin],
         options: {
+          indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
+          layout: {
+            padding: { right: 86 },
+          },
           onClick: function (_evt, elements) {
             if (elements && elements.length > 0) {
               const idx = elements[0].index;
-              if (results[idx]) {
-                selectInspectorAlgorithm(results[idx].algorithm);
+              if (ranking[idx]) {
+                selectInspectorAlgorithm(ranking[idx].algorithm);
               }
             }
           },
@@ -364,20 +375,27 @@
               padding: 10,
               callbacks: {
                 label: function (ctx) {
-                  return ' ' + ctx.parsed.y + ' cylinders';
+                  return ' ' + ctx.parsed.x + ' cylinders';
                 },
               },
             },
           },
           scales: {
             x: {
-              ticks: { color: axisColor },
-              grid: { display: false },
-            },
-            y: {
               beginAtZero: true,
+              suggestedMax: highestVal > 0 ? Math.ceil(highestVal * 1.15) : 10,
               ticks: { color: axisColor, precision: 0 },
               grid: { color: gridColor },
+              title: {
+                display: true,
+                text: 'cyl',
+                color: axisColor,
+                font: { size: 11 },
+              },
+            },
+            y: {
+              ticks: { color: textPrimary, font: { weight: '600', size: 12 } },
+              grid: { display: false },
             },
           },
         },
@@ -392,15 +410,6 @@
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
       });
 
-      if (algoCardsGrid) {
-        algoCardsGrid.querySelectorAll('[data-mini-algo]').forEach(function (card) {
-          card.classList.toggle(
-            'is-inspected',
-            card.getAttribute('data-mini-algo') === algoCode
-          );
-        });
-      }
-
       if (!latestComparison || !latestComparison.results_by_algorithm[algoCode]) return;
       const sim = latestComparison.results_by_algorithm[algoCode];
 
@@ -408,9 +417,10 @@
         sim.service_order.length > 0
           ? '[' + sim.initial_head + ' start] → ' + sim.service_order.join(' → ')
           : 'Empty queue (no requests serviced)';
-      document.getElementById('cmp-inspect-path').textContent = sim.movement_path.join(' → ');
+      document.getElementById('cmp-inspect-path').textContent =
+        'Physical Path: ' + sim.movement_path.join(' → ');
       document.getElementById('cmp-inspect-total').textContent =
-        sim.total_head_movement + ' cylinders total';
+        sim.total_head_movement + ' cyl total';
       document
         .getElementById('cmp-open-in-sim-link')
         .setAttribute('href', '/simulator?algorithm=' + encodeURIComponent(algoCode));
@@ -425,32 +435,24 @@
       const worstTied = data.highest_movement.tied_algorithms.join(', ');
 
       document.getElementById('cmp-best-algo').textContent = bestTied;
+      document.getElementById('cmp-best-num').textContent =
+        data.lowest_movement.total_head_movement + ' cyl';
       document.getElementById('cmp-best-detail').textContent =
-        data.lowest_movement.total_head_movement +
-        ' cylinders (avg ' +
-        Number(data.lowest_movement.average_head_movement).toFixed(2) +
-        ')';
+        'Avg ' + Number(data.lowest_movement.average_head_movement).toFixed(2) + ' cyl / request';
 
       document.getElementById('cmp-worst-algo').textContent = worstTied;
+      document.getElementById('cmp-worst-num').textContent =
+        data.highest_movement.total_head_movement + ' cyl';
       document.getElementById('cmp-worst-detail').textContent =
-        data.highest_movement.total_head_movement +
-        ' cylinders (avg ' +
-        Number(data.highest_movement.average_head_movement).toFixed(2) +
-        ')';
+        'Avg ' + Number(data.highest_movement.average_head_movement).toFixed(2) + ' cyl / request';
 
       document.getElementById('cmp-spread-val').textContent =
         data.movement_difference + ' cyl';
 
-      document.getElementById('cmp-req-count-tag').textContent =
-        data.inputs.number_of_requests + ' requests';
-
       document.getElementById('cmp-exp-lowest').textContent = data.explanation.lowest_summary;
       document.getElementById('cmp-exp-highest').textContent = data.explanation.highest_summary;
       document.getElementById('cmp-exp-behavior').textContent = data.explanation.workload_behavior;
-      document.getElementById('cmp-exp-tradeoff').textContent =
-        'OS Design Note: ' + data.explanation.tradeoff_note;
-
-      renderAlgorithmCards(data);
+      document.getElementById('cmp-exp-tradeoff').textContent = data.explanation.tradeoff_note;
 
       while (rankingTbody.firstChild) {
         rankingTbody.removeChild(rankingTbody.firstChild);
@@ -470,7 +472,7 @@
         codeStrong.className = 'mono';
         codeStrong.textContent = row.algorithm;
         const fullSub = document.createElement('div');
-        fullSub.style.fontSize = '0.76rem';
+        fullSub.style.fontSize = '0.7rem';
         fullSub.style.color = 'var(--text-muted)';
         fullSub.textContent = row.algorithm_full_name;
         tdAlgo.appendChild(codeStrong);
@@ -482,16 +484,15 @@
 
         const tdAvg = document.createElement('td');
         tdAvg.className = 'mono num-col';
-        tdAvg.textContent = Number(row.average_head_movement).toFixed(2) + ' cyl';
-
-        const tdReqs = document.createElement('td');
-        tdReqs.className = 'mono num-col';
-        tdReqs.textContent = String(row.number_of_requests);
+        tdAvg.textContent = Number(row.average_head_movement).toFixed(2);
 
         const tdInspect = document.createElement('td');
         const inspectBtn = document.createElement('button');
         inspectBtn.type = 'button';
-        inspectBtn.className = 'btn btn-subtle btn-sm';
+        inspectBtn.className = 'btn btn-secondary btn-sm';
+        inspectBtn.style.minHeight = '1.75rem';
+        inspectBtn.style.padding = '0.18rem 0.5rem';
+        inspectBtn.style.fontSize = '0.72rem';
         inspectBtn.textContent = 'View Path';
         inspectBtn.addEventListener('click', function (evt) {
           evt.stopPropagation();
@@ -506,7 +507,6 @@
         tr.appendChild(tdAlgo);
         tr.appendChild(tdTotal);
         tr.appendChild(tdAvg);
-        tr.appendChild(tdReqs);
         tr.appendChild(tdInspect);
 
         tr.addEventListener('click', function () {
@@ -553,6 +553,39 @@
       }
     }
 
+    diskInput.addEventListener('input', syncQueueChipsAndHints);
+    reqInput.addEventListener('input', syncQueueChipsAndHints);
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        reqInput.value = '';
+        syncQueueChipsAndHints();
+        runComparison();
+      });
+    }
+
+    if (randomBtn) {
+      randomBtn.addEventListener('click', async function () {
+        clearAlert();
+        const ds = Number.parseInt(diskInput.value, 10) || 200;
+        try {
+          const res = await fetch('/api/random', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ disk_size: ds, count: 8 }),
+          });
+          const data = await res.json();
+          if (res.ok && data.requests_str) {
+            reqInput.value = data.requests_str;
+            syncQueueChipsAndHints();
+            runComparison();
+          }
+        } catch (_err) {
+          showAlert('Unable to generate random requests.');
+        }
+      });
+    }
+
     form.addEventListener('submit', function (evt) {
       evt.preventDefault();
       runComparison();
@@ -567,6 +600,7 @@
       headInput.value = String(found.head_position);
       reqInput.value = found.requests.join(', ');
       dirSelect.value = found.direction;
+      syncQueueChipsAndHints();
       runComparison();
     });
 
@@ -582,6 +616,7 @@
       }
     });
 
+    syncQueueChipsAndHints();
     runComparison();
   });
 })();

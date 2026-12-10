@@ -220,8 +220,10 @@ def test_api_random_and_csv_report(client):
 
 
 def test_html_pages_render_cleanly(client):
-    for route in ("/", "/simulator", "/simulator?algorithm=C-SCAN", "/comparison", "/learn", "/about"):
+    for route in ("/", "/simulator", "/simulator?algorithm=C-SCAN", "/comparison", "/learn"):
         response = client.get(route)
         assert response.status_code == 200
         html = response.get_data(as_text=True)
         assert "DiskLab" in html
+    about_res = client.get("/about")
+    assert about_res.status_code == 404

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,7 @@
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-theme', saved);
         } else {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.setAttribute('data-theme', 'light');
         }
       } catch (_err) {}
     })();
@@ -140,6 +140,22 @@
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
       <polyline points="22 4 12 14.01 9 11.01"></polyline>
     </symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12"></line>
+      <polyline points="12 5 19 12 12 19"></polyline>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </symbol>
+    <symbol id="icon-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="16 18 22 12 16 6"></polyline>
+      <polyline points="8 6 2 12 8 18"></polyline>
+    </symbol>
   </svg>
 
   <header class="site-header">
@@ -176,12 +192,6 @@
             <a href="{{ url_for('pages.learn') }}" class="nav-link {% if active_page == 'learn' %}is-active{% endif %}">
               <svg width="15" height="15" aria-hidden="true"><use href="#icon-book"></use></svg>
               <span>Learning Center</span>
-            </a>
-          </li>
-          <li>
-            <a href="{{ url_for('pages.about') }}" class="nav-link {% if active_page == 'about' %}is-active{% endif %}">
-              <svg width="15" height="15" aria-hidden="true"><use href="#icon-info"></use></svg>
-              <span>About</span>
             </a>
           </li>
         </ul>
@@ -225,7 +235,6 @@
             <li><a href="{{ url_for('pages.simulator') }}">Interactive Simulator</a></li>
             <li><a href="{{ url_for('pages.comparison') }}">Compare Algorithms</a></li>
             <li><a href="{{ url_for('pages.learn') }}">Learning Center</a></li>
-            <li><a href="{{ url_for('pages.about') }}">About Project</a></li>
           </ul>
         </div>
 

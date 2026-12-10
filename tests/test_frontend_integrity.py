@@ -26,7 +26,7 @@ def test_all_svg_icon_references_have_matching_symbols(client):
     defined_symbols: set[str] = set()
     used_icons: set[str] = set()
 
-    for route in ("/", "/simulator", "/comparison", "/learn", "/about"):
+    for route in ("/", "/simulator", "/comparison", "/learn"):
         html = client.get(route).get_data(as_text=True)
         defined_symbols.update(re.findall(r'<symbol\s+id="([^"]+)"', html))
         used_icons.update(re.findall(r'<use\s+href="#([^"]+)"', html))
@@ -39,7 +39,7 @@ def test_all_internal_links_and_static_assets_resolve(client):
     """Ensure every internal href and static asset src returns 200 (or valid redirect)."""
     internal_urls: set[str] = set()
 
-    for route in ("/", "/simulator", "/comparison", "/learn", "/about"):
+    for route in ("/", "/simulator", "/comparison", "/learn"):
         html = client.get(route).get_data(as_text=True)
         for attr_val in re.findall(r'(?:href|src)="([^"]+)"', html):
             if attr_val.startswith("/") and not attr_val.startswith("//"):
@@ -101,7 +101,7 @@ def test_only_four_algorithms_appear_in_ui_and_no_removed_references(client):
     assert cmp_tabs == ["FCFS", "SSTF", "SCAN", "C-SCAN"]
 
     forbidden = re.compile(r"\blook\b|c-look|clook", re.IGNORECASE)
-    for route in ("/", "/simulator", "/comparison", "/learn", "/about"):
+    for route in ("/", "/simulator", "/comparison", "/learn"):
         page_html = client.get(route).get_data(as_text=True)
         assert not forbidden.search(page_html), f"Removed algorithm reference found on {route}"
 
@@ -146,7 +146,7 @@ def test_obsidian_violet_champagne_palette_and_no_legacy_tokens(client):
         "--color-red",
         "--viz-track-bg",
     ]
-    for route in ("/", "/simulator", "/comparison", "/learn", "/about"):
+    for route in ("/", "/simulator", "/comparison", "/learn"):
         html = client.get(route).get_data(as_text=True)
         for old_tok in legacy_tokens:
             assert old_tok not in html, f"Stale token {old_tok} found on {route}"

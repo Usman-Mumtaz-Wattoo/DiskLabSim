@@ -3,7 +3,7 @@
 {% block title %}Compare Disk Scheduling Algorithms — DiskLab{% endblock %}
 
 {% block head_extra %}
-<!-- Optional Chart.js CDN with built-in native SVG bar-chart fallback if offline -->
+<!-- Optional Chart.js CDN with built-in native SVG horizontal bar-chart fallback if offline -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 {% endblock %}
 
@@ -16,14 +16,10 @@
         Benchmark FCFS, SSTF, SCAN, and C-SCAN simultaneously on identical cylinder geometry and request workloads.
       </p>
     </div>
-    <div class="inline-select-row">
-      <select id="cmp-example-select" class="form-select" aria-label="Load preset queue">
-        {% for ex in examples %}
-        <option value="{{ ex.id }}">{{ ex.title }}</option>
-        {% endfor %}
-      </select>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-cmp-load-example">Load Preset</button>
-    </div>
+    <a href="{{ url_for('pages.simulator') }}" class="btn btn-secondary btn-sm">
+      <svg width="14" height="14" aria-hidden="true"><use href="#icon-sliders"></use></svg>
+      <span>Open Full Simulator</span>
+    </a>
   </div>
 </section>
 
@@ -34,77 +30,110 @@
       <div id="cmp-alert-text"></div>
     </div>
 
-    <!-- Shared Benchmark Input Bar -->
-    <form id="comparison-form" class="panel-card" style="margin-bottom: 1.2rem;" novalidate>
-      <div class="comparison-form-grid">
-        <div>
-          <label for="cmp-disk-size" class="form-label">Disk Size</label>
-          <input type="number" id="cmp-disk-size" class="form-input mono" value="{{ defaults.disk_size }}" min="1" max="100000" required>
+    <!-- Top Control Bar (Reference Image 1) -->
+    <form id="comparison-form" class="panel-card" style="margin-bottom: 1.15rem;" novalidate>
+      <div class="comparison-top-bar">
+        <div class="cmp-control-block">
+          <div class="cmp-control-heading">
+            <span>Disk Geometry</span>
+            <span class="mono" id="cmp-range-hint" style="font-weight: 500; color: var(--text-muted);">0–{{ defaults.disk_size - 1 }}</span>
+          </div>
+          <div class="cmp-geo-grid">
+            <div>
+              <label for="cmp-disk-size" class="form-label" style="font-size: 0.72rem;">Disk Size</label>
+              <input type="number" id="cmp-disk-size" class="form-input mono" value="{{ defaults.disk_size }}" min="1" max="100000" required>
+            </div>
+            <div>
+              <label for="cmp-head-pos" class="form-label" style="font-size: 0.72rem;">Initial Head</label>
+              <input type="number" id="cmp-head-pos" class="form-input mono" value="{{ defaults.head_position }}" min="0" required>
+            </div>
+            <div>
+              <label for="cmp-direction" class="form-label" style="font-size: 0.72rem;">Direction</label>
+              <select id="cmp-direction" class="form-select">
+                <option value="right" {% if defaults.direction == 'right' %}selected{% endif %}>Right (&rarr; Max)</option>
+                <option value="left" {% if defaults.direction == 'left' %}selected{% endif %}>Left (&rarr; 0)</option>
+              </select>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="cmp-head-pos" class="form-label">Initial Head</label>
-          <input type="number" id="cmp-head-pos" class="form-input mono" value="{{ defaults.head_position }}" min="0" required>
-        </div>
-        <div>
-          <label for="cmp-requests" class="form-label">Request Queue (Comma-Separated)</label>
+
+        <div class="cmp-control-block">
+          <div class="cmp-control-heading">
+            <span>Request Queue (<span id="cmp-req-count-tag">8 items</span>)</span>
+            <span style="display: inline-flex; gap: 0.35rem;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-cmp-random" style="min-height: 1.65rem; padding: 0.15rem 0.55rem; font-size: 0.73rem;">Randomize</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-cmp-clear" style="min-height: 1.65rem; padding: 0.15rem 0.55rem; font-size: 0.73rem;">Clear</button>
+            </span>
+          </div>
           <input type="text" id="cmp-requests" class="form-input mono" value="{{ defaults.requests_str }}" placeholder="e.g. 98, 183, 37, 122, 14, 124, 65, 67">
+          <div class="queue-chips-preview" id="cmp-queue-chips" aria-label="Request queue preview chips"></div>
         </div>
-        <div>
-          <label for="cmp-direction" class="form-label">Initial Direction</label>
-          <select id="cmp-direction" class="form-select">
-            <option value="right" {% if defaults.direction == 'right' %}selected{% endif %}>Right (&rarr; Max)</option>
-            <option value="left" {% if defaults.direction == 'left' %}selected{% endif %}>Left (&rarr; 0)</option>
+
+        <div class="cmp-control-block">
+          <div class="cmp-control-heading">
+            <span>Predefined Workload</span>
+          </div>
+          <select id="cmp-example-select" class="form-select" aria-label="Load preset queue">
+            {% for ex in examples %}
+            <option value="{{ ex.id }}">{{ ex.title }}</option>
+            {% endfor %}
           </select>
+          <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-cmp-load-example" style="margin-top: 0.42rem;">Load Preset</button>
         </div>
-        <div>
-          <button type="submit" class="btn btn-primary btn-block" id="btn-run-compare">
+
+        <div class="cmp-control-block" style="display: flex; flex-direction: column; justify-content: flex-end; height: 100%;">
+          <button type="submit" class="btn btn-primary btn-block" id="btn-run-compare" style="min-height: 2.45rem;">
             <svg width="15" height="15" aria-hidden="true"><use href="#icon-bar-chart"></use></svg>
-            <span>Compare</span>
+            <span>Run Comparison</span>
           </button>
         </div>
       </div>
     </form>
 
-    <!-- Summary Highlight Cards -->
-    <div class="comparison-highlights" aria-label="Comparative Highlights">
-      <div class="metric-card highlight-champagne">
-        <div class="metric-label">Best Performing (Lowest Movement)</div>
-        <div class="metric-value" id="cmp-best-algo">--</div>
-        <div class="metric-unit" id="cmp-best-detail">-- cylinders</div>
-      </div>
-      <div class="metric-card highlight-primary">
-        <div class="metric-label">Highest Head Movement</div>
-        <div class="metric-value" id="cmp-worst-algo">--</div>
-        <div class="metric-unit" id="cmp-worst-detail">-- cylinders</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Movement Spread (Max &minus; Min)</div>
-        <div class="metric-value" id="cmp-spread-val">--</div>
-        <div class="metric-unit">cylinder difference across policies</div>
-      </div>
-    </div>
-
-    <!-- Four Algorithm Result Cards (Dynamic from Backend) -->
-    <div class="cmp-algo-cards-grid" id="cmp-algo-cards-grid" aria-label="Four algorithm comparative result cards"></div>
-
-    <!-- Main Chart + Ranking Table -->
-    <div class="comparison-main-grid">
+    <!-- 3-Column Analytics Row (Reference Image 1) -->
+    <div class="cmp-3col-grid">
+      <!-- Left Column: Benchmark Results & Performance Ranking Table -->
       <div class="panel-card" style="margin-top: 0;">
-        <div class="panel-header">
-          <h2 class="panel-title">Total Head Movement by Algorithm</h2>
-          <span class="panel-hint">Lower cylinders = reduced seek travel</span>
+        <div class="panel-header" style="margin-bottom: 0.8rem;">
+          <h2 class="panel-title">Benchmark Results</h2>
         </div>
-        <div class="chart-container" id="cmp-chart-host">
-          <canvas id="comparison-chart-canvas" aria-label="Bar chart comparing total head movement across four algorithms"></canvas>
-          <div id="comparison-chart-fallback" style="width: 100%;" hidden></div>
-        </div>
-      </div>
 
-      <div class="panel-card" style="margin-top: 0;">
-        <div class="panel-header">
-          <h2 class="panel-title">Performance Ranking</h2>
-          <span class="brand-tag" id="cmp-req-count-tag">0 requests</span>
+        <div class="cmp-highlight-stack" aria-label="Comparative Highlights">
+          <div class="cmp-kpi-box is-best">
+            <div class="cmp-kpi-top">
+              <span class="cmp-kpi-title">Best Performing (Lowest Movement): <strong id="cmp-best-algo">--</strong></span>
+              <span class="badge badge-champagne">#1</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+              <div>
+                <div class="cmp-kpi-num" id="cmp-best-num">-- cyl</div>
+                <div class="cmp-kpi-sub" id="cmp-best-detail">--</div>
+              </div>
+              <svg width="20" height="20" style="color: var(--success); flex-shrink: 0;" aria-hidden="true"><use href="#icon-check"></use></svg>
+            </div>
+          </div>
+
+          <div class="cmp-highlight-split">
+            <div class="cmp-kpi-box is-worst">
+              <div class="cmp-kpi-top">
+                <span class="cmp-kpi-title">Highest: <strong id="cmp-worst-algo">--</strong></span>
+                <span class="badge badge-danger">#4</span>
+              </div>
+              <div class="cmp-kpi-num" id="cmp-worst-num">-- cyl</div>
+              <div class="cmp-kpi-sub" id="cmp-worst-detail">--</div>
+            </div>
+
+            <div class="cmp-kpi-box">
+              <div class="cmp-kpi-top">
+                <span class="cmp-kpi-title">Movement Spread</span>
+              </div>
+              <div class="cmp-kpi-num" id="cmp-spread-val">--</div>
+              <div class="cmp-kpi-sub">Max &minus; Min difference</div>
+            </div>
+          </div>
         </div>
+
+        <h3 style="font-size: 0.86rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.5rem;">Performance Ranking Table</h3>
         <div class="table-wrap">
           <table class="data-table interactive-rows" aria-label="Algorithm performance comparison table">
             <thead>
@@ -112,69 +141,81 @@
                 <th>Rank</th>
                 <th>Algorithm</th>
                 <th class="num-col">Total</th>
-                <th class="num-col">Average</th>
-                <th class="num-col">Reqs</th>
-                <th>Inspect</th>
+                <th class="num-col">Avg/Req</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="cmp-ranking-tbody">
               <tr>
-                <td colspan="6" class="empty-state">Running comparison...</td>
+                <td colspan="5" class="empty-state">Running comparison...</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
+
+      <!-- Center Column: Total Head Movement Horizontal Bar Chart -->
+      <div class="panel-card" style="margin-top: 0; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="panel-header" style="margin-bottom: 0.8rem;">
+            <h2 class="panel-title">Total Head Movement by Algorithm</h2>
+          </div>
+          <div class="chart-container" id="cmp-chart-host" style="min-height: 330px;">
+            <canvas id="comparison-chart-canvas" aria-label="Horizontal bar chart comparing total head movement across four algorithms"></canvas>
+            <div id="comparison-chart-fallback" style="width: 100%;" hidden></div>
+          </div>
+        </div>
+        <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0.65rem 0 0; border-top: 1px solid var(--border-subtle); padding-top: 0.55rem;">
+          Lower cylinders = reduced seek travel time &amp; mechanical wear. Click any bar to inspect trajectory.
+        </p>
+      </div>
+
+      <!-- Right Column: Live Trajectory Comparison & Inspection -->
+      <div class="panel-card" id="cmp-inspector-section" style="margin-top: 0; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="panel-header" style="margin-bottom: 0.75rem;">
+            <h2 class="panel-title">Live Trajectory Inspection</h2>
+            <div class="inspector-tabs" id="cmp-inspector-tabs" role="tablist" aria-label="Select algorithm to inspect path">
+              {% for algo in algorithms %}
+              <button type="button" class="preview-pill {% if loop.first %}is-active{% endif %}"
+                data-inspect-algo="{{ algo.code }}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}">
+                {{ algo.code }}
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="viz-stage" style="padding: 0.45rem;">
+            <svg id="cmp-viz-svg" class="viz-svg" style="min-width: 320px;" viewBox="0 0 820 380" role="img" aria-label="Selected algorithm trajectory diagram"></svg>
+          </div>
+
+          <div class="cmp-path-summary-bar">
+            <div style="display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; font-family: var(--font-sans); font-size: 0.72rem; color: var(--text-muted);">
+              <span>Serviced Sequence</span>
+              <strong class="mono" id="cmp-inspect-total" style="color: var(--accent);">--</strong>
+            </div>
+            <div id="cmp-inspect-service">--</div>
+            <div id="cmp-inspect-path" style="margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px dashed var(--border); color: var(--text-secondary); font-size: 0.72rem;">--</div>
+          </div>
+        </div>
+
+        <a href="{{ url_for('pages.simulator') }}" id="cmp-open-in-sim-link" class="btn btn-secondary btn-block" style="margin-top: 0.75rem;">
+          <span>Open in Full Simulator &rarr;</span>
+        </a>
+      </div>
     </div>
 
-    <!-- Performance Explanation & OS Trade-off Analysis -->
-    <div class="panel-card" style="margin-bottom: 1.25rem;">
-      <div class="panel-header">
+    <!-- Bottom Full-Width Workload Behavior & Trade-Off Analysis (Reference Image 1) -->
+    <div class="panel-card">
+      <div class="panel-header" style="margin-bottom: 0.75rem;">
         <h2 class="panel-title">Workload Behavior &amp; Scheduling Trade-Off Analysis</h2>
       </div>
-      <p id="cmp-exp-lowest" style="color: var(--text-primary); font-weight: 500;"></p>
-      <p id="cmp-exp-highest"></p>
-      <p id="cmp-exp-behavior"></p>
-      <div class="tradeoff-callout" id="cmp-exp-tradeoff"></div>
-    </div>
-
-    <!-- Individual Algorithm Path Inspector -->
-    <div class="panel-card" id="cmp-inspector-section">
-      <div class="panel-header">
-        <h2 class="panel-title">
-          <svg width="16" height="16" class="panel-title-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>
-          <span>Individual Algorithm Trajectory Inspector</span>
-        </h2>
-        <div class="inspector-tabs" id="cmp-inspector-tabs" role="tablist" aria-label="Select algorithm to inspect path">
-          {% for algo in algorithms %}
-          <button type="button" class="preview-pill {% if loop.first %}is-active{% endif %}"
-            data-inspect-algo="{{ algo.code }}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}">
-            {{ algo.code }}
-          </button>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div class="sequence-grid">
-        <div class="sequence-box">
-          <div class="sequence-box-label">
-            <span>Serviced Request Sequence</span>
-            <a href="{{ url_for('pages.simulator') }}" id="cmp-open-in-sim-link" style="font-size: 0.79rem;">Open in Full Simulator</a>
-          </div>
-          <div class="sequence-chain" id="cmp-inspect-service">--</div>
-        </div>
-        <div class="sequence-box">
-          <div class="sequence-box-label">
-            <span>Physical Head Movement Path</span>
-            <span class="mono" id="cmp-inspect-total" style="color: var(--highlight);">--</span>
-          </div>
-          <div class="sequence-chain" id="cmp-inspect-path">--</div>
-        </div>
-      </div>
-
-      <div class="viz-stage">
-        <svg id="cmp-viz-svg" class="viz-svg" viewBox="0 0 820 380" role="img" aria-label="Selected algorithm trajectory diagram"></svg>
-      </div>
+      <ul class="tradeoff-list">
+        <li><strong>Lowest head movement:</strong> <span id="cmp-exp-lowest">--</span></li>
+        <li><strong>Highest head movement:</strong> <span id="cmp-exp-highest">--</span></li>
+        <li><strong>Queue behavior:</strong> <span id="cmp-exp-behavior">--</span></li>
+        <li><strong>OS Design Note:</strong> <span id="cmp-exp-tradeoff">--</span></li>
+      </ul>
     </div>
   </div>
 </section>

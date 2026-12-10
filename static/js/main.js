@@ -1,5 +1,5 @@
 /**
- * DiskLab — Shared UI behaviors (Obsidian/Light theme toggle, mobile nav, hero preview).
+ * DiskLab — Shared UI behaviors (theme toggle, mobile nav, interactive hero trace preview).
  */
 
 (function () {
@@ -70,21 +70,60 @@
     const pills = document.querySelectorAll('[data-preview-algo]');
     const totalEl = document.getElementById('hero-preview-total');
     const openLink = document.getElementById('hero-preview-open-link');
+    const tooltip = document.getElementById('viz-floating-tooltip');
     if (!previewSvg || !pills.length) return;
 
     let cachedByAlgo = null;
+    const svgNS = 'http://www.w3.org/2000/svg';
+
+    function createEl(tag, attrs) {
+      const el = document.createElementNS(svgNS, tag);
+      if (attrs) {
+        Object.keys(attrs).forEach(function (k) {
+          el.setAttribute(k, String(attrs[k]));
+        });
+      }
+      return el;
+    }
+
+    function showTip(evt, lines) {
+      if (!tooltip) return;
+      while (tooltip.firstChild) {
+        tooltip.removeChild(tooltip.firstChild);
+      }
+      lines.forEach(function (txt, idx) {
+        const div = document.createElement('div');
+        div.textContent = txt;
+        if (idx === 0) {
+          div.style.fontWeight = '600';
+          div.style.color = 'var(--text-primary)';
+          div.style.marginBottom = '2px';
+        } else {
+          div.style.color = 'var(--text-secondary)';
+        }
+        tooltip.appendChild(div);
+      });
+      tooltip.hidden = false;
+      const left = Math.max(8, Math.min(window.innerWidth - 260, evt.clientX + 12));
+      const top = Math.max(8, Math.min(window.innerHeight - 90, evt.clientY + 12));
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    }
+
+    function hideTip() {
+      if (tooltip) tooltip.hidden = true;
+    }
 
     function renderPreview(sim) {
       if (!sim) return;
-      const svgNS = 'http://www.w3.org/2000/svg';
       while (previewSvg.firstChild) {
         previewSvg.removeChild(previewSvg.firstChild);
       }
 
-      const left = 36;
-      const right = 444;
-      const top = 34;
-      const bottom = 206;
+      const left = 40;
+      const right = 474;
+      const top = 30;
+      const bottom = 212;
       const width = right - left;
       const height = bottom - top;
       const maxCyl = Math.max(1, sim.max_cylinder || 199);
@@ -93,92 +132,166 @@
         return left + (cyl / maxCyl) * width;
       };
 
-      // Subtle horizontal grid lines
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (ratio, idx) {
-        const line = document.createElementNS(svgNS, 'line');
-        const y = top + ratio * height;
-        line.setAttribute('x1', String(left));
-        line.setAttribute('y1', String(y));
-        line.setAttribute('x2', String(right));
-        line.setAttribute('y2', String(y));
-        line.setAttribute('stroke', idx === 0 ? 'var(--viz-grid-major)' : 'var(--viz-grid)');
-        line.setAttribute('stroke-width', '1');
-        previewSvg.appendChild(line);
-      });
-
-      // Cylinder axis ticks
-      const ticks = [
-        { cyl: 0, anchor: 'start', color: 'var(--viz-axis-text)' },
-        { cyl: sim.initial_head, anchor: 'middle', color: 'var(--accent-soft)' },
-        { cyl: Math.round(maxCyl / 2), anchor: 'middle', color: 'var(--viz-axis-text)' },
-        { cyl: maxCyl, anchor: 'end', color: 'var(--viz-axis-text)' },
-      ];
-      ticks.forEach(function (t) {
-        const txt = document.createElementNS(svgNS, 'text');
-        txt.setAttribute('x', String(xFor(t.cyl)));
-        txt.setAttribute('y', '20');
-        txt.setAttribute('fill', t.color);
-        txt.setAttribute('font-size', '11');
-        txt.setAttribute('font-family', 'var(--font-mono)');
-        txt.setAttribute('text-anchor', t.anchor);
-        txt.textContent = String(t.cyl);
-        previewSvg.appendChild(txt);
-      });
-
       const steps = sim.steps || [];
       const totalSteps = Math.max(1, steps.length);
       const yForStep = function (stepNum) {
         return top + (stepNum / totalSteps) * height;
       };
 
-      // Trajectory segments encoded by Python step_type
-      steps.forEach(function (step, idx) {
-        const seg = document.createElementNS(svgNS, 'line');
-        seg.setAttribute('x1', String(xFor(step.from_cylinder)));
-        seg.setAttribute('y1', String(yForStep(idx)));
-        seg.setAttribute('x2', String(xFor(step.to_cylinder)));
-        seg.setAttribute('y2', String(yForStep(idx + 1)));
-        seg.setAttribute('stroke-width', '2.4');
-        seg.setAttribute('stroke-linecap', 'round');
-
-        if (step.step_type === 'boundary') {
-          seg.setAttribute('stroke', 'var(--warning)');
-          seg.setAttribute('stroke-dasharray', '5 4');
-        } else if (step.step_type === 'wrap') {
-          seg.setAttribute('stroke', 'var(--info)');
-          seg.setAttribute('stroke-dasharray', '5 4');
-        } else {
-          seg.setAttribute('stroke', 'var(--accent)');
-        }
-        previewSvg.appendChild(seg);
+      // Subtle vertical cylinder grid lines (0, 50, 100, 150, 199)
+      [0, 50, 100, 150, maxCyl].forEach(function (cyl, idx) {
+        const x = xFor(cyl);
+        previewSvg.appendChild(
+          createEl('line', {
+            x1: x,
+            y1: top,
+            x2: x,
+            y2: bottom,
+            stroke: idx === 0 || idx === 4 ? 'var(--viz-grid-major)' : 'var(--viz-grid)',
+            'stroke-width': 1,
+            'stroke-dasharray': idx === 0 || idx === 4 ? '' : '3 3',
+          })
+        );
+        const tickTxt = createEl('text', {
+          x: x,
+          y: bottom + 18,
+          fill: 'var(--viz-axis-text)',
+          'font-size': 10,
+          'font-family': 'var(--font-mono)',
+          'text-anchor': 'middle',
+        });
+        tickTxt.textContent = String(cyl);
+        previewSvg.appendChild(tickTxt);
       });
 
-      // Start node (soft lavender)
-      const startDot = document.createElementNS(svgNS, 'circle');
-      startDot.setAttribute('cx', String(xFor(sim.initial_head)));
-      startDot.setAttribute('cy', String(top));
-      startDot.setAttribute('r', '5');
-      startDot.setAttribute('fill', 'var(--accent-soft)');
-      previewSvg.appendChild(startDot);
-
-      // Step destination nodes (emerald completed, champagne final head)
-      steps.forEach(function (step, idx) {
-        const dot = document.createElementNS(svgNS, 'circle');
-        dot.setAttribute('cx', String(xFor(step.to_cylinder)));
-        dot.setAttribute('cy', String(yForStep(idx + 1)));
-        dot.setAttribute('r', idx === steps.length - 1 ? '4.8' : '3.8');
-        if (!step.services_request) {
-          dot.setAttribute('fill', step.step_type === 'boundary' ? 'var(--warning)' : 'var(--info)');
-        } else if (idx === steps.length - 1) {
-          dot.setAttribute('fill', 'var(--highlight)');
-        } else {
-          dot.setAttribute('fill', 'var(--success)');
+      // Horizontal step grid lines + step labels
+      for (let s = 0; s <= totalSteps; s += 1) {
+        const y = yForStep(s);
+        previewSvg.appendChild(
+          createEl('line', {
+            x1: left,
+            y1: y,
+            x2: right,
+            y2: y,
+            stroke: s === 0 || s === totalSteps ? 'var(--viz-grid-major)' : 'var(--viz-grid)',
+            'stroke-width': 1,
+          })
+        );
+        if (s === 0 || s % 2 === 0 || s === totalSteps) {
+          const yLbl = createEl('text', {
+            x: left - 8,
+            y: y + 3.5,
+            fill: 'var(--viz-axis-text)',
+            'font-size': 9.5,
+            'font-family': 'var(--font-mono)',
+            'text-anchor': 'end',
+          });
+          yLbl.textContent = s === 0 ? 'Start' : 'S' + s;
+          previewSvg.appendChild(yLbl);
         }
-        previewSvg.appendChild(dot);
+      }
+
+      // Trajectory segments colored by Python step_type
+      steps.forEach(function (step, idx) {
+        const attrs = {
+          x1: xFor(step.from_cylinder),
+          y1: yForStep(idx),
+          x2: xFor(step.to_cylinder),
+          y2: yForStep(idx + 1),
+          'stroke-width': 2.2,
+          'stroke-linecap': 'round',
+        };
+        if (step.step_type === 'boundary') {
+          attrs.stroke = 'var(--warning)';
+          attrs['stroke-dasharray'] = '5 4';
+        } else if (step.step_type === 'wrap') {
+          attrs.stroke = 'var(--info)';
+          attrs['stroke-dasharray'] = '5 4';
+        } else {
+          attrs.stroke = 'var(--accent)';
+        }
+        previewSvg.appendChild(createEl('line', attrs));
+      });
+
+      // Initial Head Node + label
+      const startX = xFor(sim.initial_head);
+      const startGroup = createEl('g', { style: 'cursor:pointer' });
+      startGroup.appendChild(
+        createEl('circle', {
+          cx: startX,
+          cy: top,
+          r: 4.5,
+          fill: 'var(--text-muted)',
+          stroke: 'var(--viz-node-bg)',
+          'stroke-width': 1.5,
+        })
+      );
+      const startLbl = createEl('text', {
+        x: startX,
+        y: top - 9,
+        fill: 'var(--text-primary)',
+        'font-size': 10,
+        'font-weight': 600,
+        'font-family': 'var(--font-mono)',
+        'text-anchor': 'middle',
+      });
+      startLbl.textContent = String(sim.initial_head);
+      startGroup.appendChild(startLbl);
+      startGroup.addEventListener('mousemove', function (e) {
+        showTip(e, ['Initial Head: Cylinder ' + sim.initial_head, sim.algorithm + ' starting position']);
+      });
+      startGroup.addEventListener('mouseleave', hideTip);
+      previewSvg.appendChild(startGroup);
+
+      // Step destination nodes + coordinate labels
+      steps.forEach(function (step, idx) {
+        const cx = xFor(step.to_cylinder);
+        const cy = yForStep(idx + 1);
+        const isLast = idx === steps.length - 1;
+        const fillCol = !step.services_request
+          ? step.step_type === 'boundary'
+            ? 'var(--warning)'
+            : 'var(--info)'
+          : isLast
+          ? 'var(--success)'
+          : 'var(--accent)';
+
+        const g = createEl('g', { style: 'cursor:pointer' });
+        g.appendChild(
+          createEl('circle', {
+            cx: cx,
+            cy: cy,
+            r: isLast ? 4.8 : 3.8,
+            fill: fillCol,
+            stroke: 'var(--viz-node-bg)',
+            'stroke-width': 1.4,
+          })
+        );
+
+        const lbl = createEl('text', {
+          x: cx > right - 34 ? cx - 8 : cx + 8,
+          y: cy + 3.5,
+          fill: 'var(--text-primary)',
+          'font-size': 9.8,
+          'font-weight': 600,
+          'font-family': 'var(--font-mono)',
+          'text-anchor': cx > right - 34 ? 'end' : 'start',
+        });
+        lbl.textContent = String(step.to_cylinder);
+        g.appendChild(lbl);
+
+        g.addEventListener('mousemove', function (e) {
+          showTip(e, [
+            'Step ' + step.step + ': ' + step.from_cylinder + ' → ' + step.to_cylinder,
+            step.action_label + ' · +' + step.distance + ' cyl (Total: ' + step.cumulative_distance + ' cyl)',
+          ]);
+        });
+        g.addEventListener('mouseleave', hideTip);
+        previewSvg.appendChild(g);
       });
 
       if (totalEl) {
-        totalEl.textContent = sim.total_head_movement + ' cylinders';
+        totalEl.textContent = sim.total_head_movement + ' cylinders (' + sim.algorithm + ')';
       }
       if (openLink) {
         openLink.setAttribute('href', '/simulator?algorithm=' + encodeURIComponent(sim.algorithm));
