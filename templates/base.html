@@ -17,6 +17,7 @@
       } catch (_err) {}
     })();
   </script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/disklab-icon.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -162,7 +163,7 @@
     <div class="container nav-inner">
       <a href="{{ url_for('pages.index') }}" class="brand-link" aria-label="DiskLab Home">
         <span class="brand-mark">
-          <svg width="18" height="18" aria-hidden="true"><use href="#icon-disc"></use></svg>
+          <img src="{{ url_for('static', filename='images/disklab-icon.svg') }}" alt="" width="34" height="34" class="brand-logo-img" aria-hidden="true">
         </span>
         <span>DiskLab</span>
         <span class="brand-tag">Studio</span>
@@ -219,7 +220,7 @@
         <div>
           <a href="{{ url_for('pages.index') }}" class="brand-link">
             <span class="brand-mark">
-              <svg width="18" height="18" aria-hidden="true"><use href="#icon-disc"></use></svg>
+              <img src="{{ url_for('static', filename='images/disklab-icon.svg') }}" alt="" width="34" height="34" class="brand-logo-img" aria-hidden="true">
             </span>
             <span>DiskLab</span>
           </a>
